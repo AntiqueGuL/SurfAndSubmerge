@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5df31a98e336314abc20620c69d1929, type: 3}
+  m_Name: WeatherSchedule
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Weather.WeatherSchedule
+  _stages:
+  - ScoreThreshold: 0
+    Profile: {fileID: 11400000, guid: 2851a55fb73e722428899957633ddaf3, type: 2}
+  - ScoreThreshold: 800
+    Profile: {fileID: 11400000, guid: 5b0524eb9dd3f3d4495cd231d94e5a33, type: 2}
+  - ScoreThreshold: 2000
+    Profile: {fileID: 11400000, guid: 94f75fab2cd984e4b8fd02c18a7fe88b, type: 2}
+  - ScoreThreshold: 4000
+    Profile: {fileID: 11400000, guid: cd66b306b0288e74aa1c2dc91f5183f6, type: 2}
+  - ScoreThreshold: 7000
+    Profile: {fileID: 11400000, guid: 1f88ec844cfcce74ab8f5b7a7e2f7a67, type: 2}
+  - ScoreThreshold: 5500
+    Profile: {fileID: 11400000, guid: 345830f53a5bd01438408feb2e69784e, type: 2}

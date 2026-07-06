@@ -1,0 +1,135 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8926878b2b23f304a83cfee5f68805e6, type: 3}
+  m_Name: WheelDefinition
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Wheel.WheelDefinition
+  _segments:
+  - Label: 100
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+    Weight: 20
+    Color: {r: 0.95, g: 0.42749998, b: 0.42749998, a: 1}
+    Icon: {fileID: 0}
+  - Label: 250
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+    Weight: 16
+    Color: {r: 0.95, g: 0.6365, b: 0.42749998, a: 1}
+    Icon: {fileID: 0}
+  - Label: 500
+    Reward:
+      Kind: 0
+      Amount: 500
+      ItemId: 
+    Weight: 12
+    Color: {r: 0.95, g: 0.84550005, b: 0.42749998, a: 1}
+    Icon: {fileID: 0}
+  - Label: 1000
+    Reward:
+      Kind: 0
+      Amount: 1000
+      ItemId: 
+    Weight: 7
+    Color: {r: 0.84549993, g: 0.95, b: 0.42749998, a: 1}
+    Icon: {fileID: 0}
+  - Label: x2 COIN
+    Reward:
+      Kind: 7
+      Amount: 0
+      ItemId: powerup_double_coins
+    Weight: 7
+    Color: {r: 0.6364999, g: 0.95, b: 0.42749998, a: 1}
+    Icon: {fileID: 0}
+  - Label: x2 SCORE
+    Reward:
+      Kind: 7
+      Amount: 0
+      ItemId: powerup_double_score
+    Weight: 7
+    Color: {r: 0.42749998, g: 0.95, b: 0.42749998, a: 1}
+    Icon: {fileID: 0}
+  - Label: MAGNET
+    Reward:
+      Kind: 7
+      Amount: 0
+      ItemId: powerup_magnet
+    Weight: 6
+    Color: {r: 0.42749998, g: 0.95, b: 0.63650006, a: 1}
+    Icon: {fileID: 0}
+  - Label: SHIELD
+    Reward:
+      Kind: 7
+      Amount: 0
+      ItemId: powerup_shield
+    Weight: 6
+    Color: {r: 0.42749998, g: 0.95, b: 0.84549993, a: 1}
+    Icon: {fileID: 0}
+  - Label: CHAR PIECE
+    Reward:
+      Kind: 5
+      Amount: 3
+      ItemId: 
+    Weight: 6
+    Color: {r: 0.42749998, g: 0.8454998, b: 0.95, a: 1}
+    Icon: {fileID: 0}
+  - Label: BOARD PIECE
+    Reward:
+      Kind: 6
+      Amount: 3
+      ItemId: 
+    Weight: 6
+    Color: {r: 0.42749998, g: 0.6364999, b: 0.95, a: 1}
+    Icon: {fileID: 0}
+  - Label: 1 PEARL
+    Reward:
+      Kind: 1
+      Amount: 1
+      ItemId: 
+    Weight: 3
+    Color: {r: 0.42749998, g: 0.42749998, b: 0.95, a: 1}
+    Icon: {fileID: 0}
+  - Label: 3 PEARLS
+    Reward:
+      Kind: 1
+      Amount: 3
+      ItemId: 
+    Weight: 2
+    Color: {r: 0.63650006, g: 0.42749998, b: 0.95, a: 1}
+    Icon: {fileID: 0}
+  - Label: 5 PEARLS
+    Reward:
+      Kind: 1
+      Amount: 5
+      ItemId: 
+    Weight: 1
+    Color: {r: 0.8455001, g: 0.42749998, b: 0.95, a: 1}
+    Icon: {fileID: 0}
+  - Label: 10 PEARLS
+    Reward:
+      Kind: 1
+      Amount: 10
+      ItemId: 
+    Weight: 0.5
+    Color: {r: 0.95, g: 0.42749998, b: 0.8455001, a: 1}
+    Icon: {fileID: 0}
+  - Label: CHEST
+    Reward:
+      Kind: 8
+      Amount: 0
+      ItemId: 
+    Weight: 0.5
+    Color: {r: 0.95, g: 0.42749998, b: 0.63650006, a: 1}
+    Icon: {fileID: 0}

@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fa66aa7094c92b46ac3e57437da6b4d, type: 3}
+  m_Name: SfxLibrary
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Audio.SfxLibrary
+  _entries:
+  - Event: 0
+    Clips:
+    - {fileID: 8300000, guid: 7f1af28ab754c434693f0149a0906643, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 1
+    Clips:
+    - {fileID: 8300000, guid: 9468e785352761d4a8bb11542759dacd, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 2
+    Clips:
+    - {fileID: 8300000, guid: 2d5594c3a8588a14ca85d6bdbcf7e8b1, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 3
+    Clips:
+    - {fileID: 8300000, guid: 45a2d2e526353d64ba0e1b766c2db81d, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 4
+    Clips:
+    - {fileID: 8300000, guid: a41cd2d7dd089f24eb489fc9537ee223, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 5
+    Clips:
+    - {fileID: 8300000, guid: a7bc208c57b58c742a5e6ac62ef0e5dd, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 6
+    Clips:
+    - {fileID: 8300000, guid: 3c13b7b16e94ffb408b95db98cdd7514, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 7
+    Clips:
+    - {fileID: 8300000, guid: 4e547f1587463d74091a96817b65a419, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 8
+    Clips:
+    - {fileID: 8300000, guid: 89ebe92b3e303e549885c833de693cd8, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 9
+    Clips:
+    - {fileID: 8300000, guid: b2414e40bc2e77947a27c499d20b23f7, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 10
+    Clips:
+    - {fileID: 8300000, guid: fcad58ca8f7eb80419c4322bace69098, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 11
+    Clips:
+    - {fileID: 8300000, guid: 7c900272d1595da40839773cb4a79363, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 12
+    Clips:
+    - {fileID: 8300000, guid: 30f17e428f008c34a95100ca9718d5d5, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05
+  - Event: 13
+    Clips:
+    - {fileID: 8300000, guid: 36057fbf89b002e4888bc838bfb483f8, type: 3}
+    MinVolume: 0.9
+    MaxVolume: 1
+    MinPitch: 0.95
+    MaxPitch: 1.05

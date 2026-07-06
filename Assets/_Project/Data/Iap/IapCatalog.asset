@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e4eeb9d39e6ce64eb1481d63a97278f, type: 3}
+  m_Name: IapCatalog
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Iap.IapCatalog
+  _products:
+  - ProductId: com.surfsubmerge.remove_ads
+    Type: 1
+    DisplayName: Remove Ads
+    Description: No more banners or interstitials. Ever.
+    Icon: {fileID: 0}
+    Rewards: []
+    RemovesAds: 1
+  - ProductId: com.surfsubmerge.coins_small
+    Type: 0
+    DisplayName: Pouch of Coins
+    Description: 2,500 coins for the beach fund.
+    Icon: {fileID: 0}
+    Rewards:
+    - Kind: 0
+      Amount: 2500
+      ItemId: 
+    RemovesAds: 0
+  - ProductId: com.surfsubmerge.coins_large
+    Type: 0
+    DisplayName: Chest of Coins
+    Description: 15,000 coins. Build the whole town.
+    Icon: {fileID: 0}
+    Rewards:
+    - Kind: 0
+      Amount: 15000
+      ItemId: 
+    RemovesAds: 0
+  - ProductId: com.surfsubmerge.pearls_pack
+    Type: 0
+    DisplayName: Pearl Cache
+    Description: 25 pearls, straight from the reef.
+    Icon: {fileID: 0}
+    Rewards:
+    - Kind: 1
+      Amount: 25
+      ItemId: 
+    RemovesAds: 0

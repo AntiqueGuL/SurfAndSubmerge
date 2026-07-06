@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Artifact",
+      "PowerShell(Remove-Item *)",
+      "PowerShell(Get-Process *)",
+      "PowerShell(Get-Content *)",
+      "PowerShell(Out-Null *)",
+      "Bash(xargs grep -l \"UniversalRenderPipelineAsset\")"
+    ]
+  }
+}

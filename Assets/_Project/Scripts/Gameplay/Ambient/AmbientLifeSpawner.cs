@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using UnityEngine;
+using SurfAndSubmerge.Core.Enums;
+using SurfAndSubmerge.Core.Services;
+using SurfAndSubmerge.Data.Ambient;
+
+namespace SurfAndSubmerge.Gameplay.Ambient
+{
+    /// <summary>
+    /// Keeps the world feeling alive: as the player advances it seeds decorative creatures
+    /// (whales, gulls, jellyfish…) off to the sides of the track and recycles them once they
+    /// fall behind, all through <see cref="IPoolManager"/>. Sky and surface creatures appear
+    /// during the normal run; underwater ones only while the bonus dive is active. Purely
+    /// cosmetic — nothing spawns on the lanes themselves.
+    /// </summary>
+    public sealed class AmbientLifeSpawner : MonoBehaviour
+    {
+        [Header("References")]
+        [SerializeField] private Transform _player;
+        [SerializeField] private AmbientCreatureDatabase _creatures;
+
+        [Header("World")]
+        [Tooltip("Y of the water line; creature height bands are relative to it.")]
+        [SerializeField] private float _waterY;
+
+        [Header("Spawning (world units)")]
+        [Tooltip("Meters of player progress between spawn rolls.")]
+        [SerializeField, Min(1f)] private float _spawnInterval = 20f;
+        [SerializeField, Range(0f, 1f)] private float _spawnChance = 0.75f;
+        [SerializeField, Min(1f)] private float _spawnAhead = 80f;
+        [SerializeField, Min(1f)] private float _despawnBehind = 30f;
+        [Tooltip("Cap on live creatures, to keep mobile draw calls in check.")]
+        [SerializeField, Min(1)] private int _maxAlive = 8;
+        [Tooltip("Random yaw around the run direction for each creature's heading.")]
+        [SerializeField, Range(0f, 90f)] private float _headingJitter = 20f;
+
+        private IPoolManager _pool;
+        private IBonusMode _bonus;
+        private AmbientCreatureDatabase _defaultCreatures;
+        private float _nextZ;
+        private readonly List<GameObject> _active = new();
+
+        /// <summary>Map themes swap the wildlife catalog here; null restores the scene default.</summary>
+        public void OverrideCreatures(AmbientCreatureDatabase creatures) =>
+            _creatures = creatures != null ? creatures : _defaultCreatures;
+
+        private void Awake() => _defaultCreatures = _creatures;
+
+        private void Start()
+        {
+            ServiceLocator.TryGet(out _pool);
+            ServiceLocator.TryGet(out _bonus);
+            _nextZ = (_player != null ? _player.position.z : 0f) + _spawnInterval;
+        }
+
+        private void Update()
+        {
+            if (_player == null || _pool == null)
+                return;
+
+            float z = _player.position.z;
+            while (_nextZ < z + _spawnAhead)
+            {
+                TrySpawn(_nextZ);
+                _nextZ += _spawnInterval;
+            }
+
+            Recycle(z);
+        }
+
+        private void OnDisable()
+        {
+            if (_pool == null)
+                return;
+
+            foreach (var go in _active)
+                if (go != null)
+                    _pool.Release(go);
+            _active.Clear();
+        }
+
+        private void TrySpawn(float z)
+        {
+            if (_creatures == null || _active.Count >= _maxAlive || Random.value >= _spawnChance)
+                return;
+
+            var zones = _bonus != null && _bonus.IsActive
+                ? AmbientZone.Underwater
+                : AmbientZone.Sky | AmbientZone.Surface;
+
+            var def = _creatures.GetRandom(zones);
+            if (def == null || def.Prefab == null)
+                return;
+
+            float side = Random.value < 0.5f ? -1f : 1f;
+            var position = new Vector3(
+                side * Random.Range(def.MinSideOffset, def.MaxSideOffset),
+                _waterY + Random.Range(def.MinHeight, def.MaxHeight),
+                z);
+            var heading = Quaternion.Euler(0f, Random.Range(-_headingJitter, _headingJitter), 0f);
+
+            var go = _pool.Get(def.Prefab, position, heading);
+            if (go != null)
+                _active.Add(go);
+        }
+
+        private void Recycle(float playerZ)
+        {
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                var go = _active[i];
+                if (go == null)
+                {
+                    _active.RemoveAt(i);
+                    continue;
+                }
+
+                // Behind the player, or a fast swimmer that raced too far ahead to ever be seen.
+                float z = go.transform.position.z;
+                if (z < playerZ - _despawnBehind || z > playerZ + _spawnAhead * 2f)
+                {
+                    _pool.Release(go);
+                    _active.RemoveAt(i);
+                }
+            }
+        }
+    }
+}

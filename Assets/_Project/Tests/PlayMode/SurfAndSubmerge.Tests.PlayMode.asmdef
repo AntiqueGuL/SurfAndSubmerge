@@ -1,0 +1,27 @@
+{
+    "name": "SurfAndSubmerge.Tests.PlayMode",
+    "rootNamespace": "SurfAndSubmerge.Tests.PlayMode",
+    "references": [
+        "SurfAndSubmerge.Core",
+        "SurfAndSubmerge.Managers",
+        "SurfAndSubmerge.Data",
+        "SurfAndSubmerge.Systems",
+        "SurfAndSubmerge.Gameplay",
+        "SurfAndSubmerge.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

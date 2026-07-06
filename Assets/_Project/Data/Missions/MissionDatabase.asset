@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6263acaa572bb9848a7139be7a60f9a6, type: 3}
+  m_Name: MissionDatabase
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Missions.MissionDatabase
+  _pool:
+  - {fileID: 11400000, guid: 018db0da511014f4e98c782cbb1028c7, type: 2}
+  - {fileID: 11400000, guid: 1de6cbb79aeae8049ba0e8d89a0288ca, type: 2}
+  - {fileID: 11400000, guid: 206121df8b725ca4c979fa29e885e96a, type: 2}
+  - {fileID: 11400000, guid: 47777e143fe7e474bb53ee53baac5923, type: 2}
+  - {fileID: 11400000, guid: f34751548f522d342a3962d2f3d44085, type: 2}
+  _dailyCount: 3

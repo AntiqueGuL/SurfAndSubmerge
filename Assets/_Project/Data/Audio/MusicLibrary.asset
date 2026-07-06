@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5aecd7229a5a834dacd6776b9f8a1fa, type: 3}
+  m_Name: MusicLibrary
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Audio.MusicLibrary
+  _entries:
+  - Track: 0
+    Clip: {fileID: 8300000, guid: ee8f1fb346e78844d973ff7d20dbec14, type: 3}
+    Volume: 0.7
+  - Track: 1
+    Clip: {fileID: 8300000, guid: 2a986a9ad70759745b54699467adb531, type: 3}
+    Volume: 0.75
+  - Track: 2
+    Clip: {fileID: 8300000, guid: d59c981965571294e814837d9d8416e5, type: 3}
+    Volume: 0.65
+  - Track: 3
+    Clip: {fileID: 8300000, guid: faaf536d892efe0428ec4c3522e970d0, type: 3}
+    Volume: 0.7
+  - Track: 4
+    Clip: {fileID: 8300000, guid: e1d7f2763355cad42801ddbd5e192881, type: 3}
+    Volume: 0.8
+  - Track: 5
+    Clip: {fileID: 8300000, guid: 47d8c0ab35da9c44a8a68e76ec034b40, type: 3}
+    Volume: 0.9
+  - Track: 6
+    Clip: {fileID: 8300000, guid: fb9aec9cfd057724383a4c6454713222, type: 3}
+    Volume: 0.6

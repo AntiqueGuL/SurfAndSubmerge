@@ -1,0 +1,465 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd20752ed4f5a9245a979cc19f49cb38, type: 3}
+  m_Name: AchievementDatabase
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Achievements.AchievementDatabase
+  _achievements:
+  - Id: runs_1
+    Title: "\u0130lk Dalga"
+    Description: "\u0130lk ko\u015Funu tamamla."
+    Stat: 1
+    Target: 1
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+  - Id: runs_2
+    Title: "Is\u0131n\u0131yorum"
+    Description: "10 ko\u015Fu tamamla."
+    Stat: 1
+    Target: 10
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: runs_3
+    Title: "Dalga A\u015F\u0131\u011F\u0131"
+    Description: "50 ko\u015Fu tamamla."
+    Stat: 1
+    Target: 50
+    Reward:
+      Kind: 0
+      Amount: 750
+      ItemId: 
+  - Id: runs_4
+    Title: Okyanus Gezgini
+    Description: "200 ko\u015Fu tamamla."
+    Stat: 1
+    Target: 200
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+  - Id: runs_5
+    Title: "S\xF6rf Efsanesi"
+    Description: "500 ko\u015Fu tamamla."
+    Stat: 1
+    Target: 500
+    Reward:
+      Kind: 1
+      Amount: 10
+      ItemId: 
+  - Id: score_1
+    Title: "Puan Avc\u0131s\u0131"
+    Description: "Tek ko\u015Fuda 1.000 puana ula\u015F."
+    Stat: 2
+    Target: 1000
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+  - Id: score_2
+    Title: Skor Makinesi
+    Description: "Tek ko\u015Fuda 5.000 puana ula\u015F."
+    Stat: 2
+    Target: 5000
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: score_3
+    Title: "Dalga Ustas\u0131"
+    Description: "Tek ko\u015Fuda 15.000 puana ula\u015F."
+    Stat: 2
+    Target: 15000
+    Reward:
+      Kind: 0
+      Amount: 750
+      ItemId: 
+  - Id: score_4
+    Title: "F\u0131rt\u0131na Binicisi"
+    Description: "Tek ko\u015Fuda 40.000 puana ula\u015F."
+    Stat: 2
+    Target: 40000
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+  - Id: score_5
+    Title: "\u0130mkans\u0131z\u0131 S\xFCren"
+    Description: "Tek ko\u015Fuda 100.000 puana ula\u015F."
+    Stat: 2
+    Target: 100000
+    Reward:
+      Kind: 1
+      Amount: 15
+      ItemId: 
+  - Id: coins_1
+    Title: "\u0130lk Kazan\xE7"
+    Description: Toplam 500 coin kazan.
+    Stat: 3
+    Target: 500
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+  - Id: coins_2
+    Title: "Para Bas\u0131yor"
+    Description: Toplam 5.000 coin kazan.
+    Stat: 3
+    Target: 5000
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: coins_3
+    Title: Hazine Biriktirici
+    Description: Toplam 25.000 coin kazan.
+    Stat: 3
+    Target: 25000
+    Reward:
+      Kind: 0
+      Amount: 750
+      ItemId: 
+  - Id: coins_4
+    Title: Sahil Zengini
+    Description: Toplam 100.000 coin kazan.
+    Stat: 3
+    Target: 100000
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+  - Id: coins_5
+    Title: "Okyanus Kral\u0131"
+    Description: Toplam 500.000 coin kazan.
+    Stat: 3
+    Target: 500000
+    Reward:
+      Kind: 1
+      Amount: 15
+      ItemId: 
+  - Id: collect_1
+    Title: "Toplay\u0131c\u0131"
+    Description: "100 \xF6\u011Fe topla."
+    Stat: 4
+    Target: 100
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+  - Id: collect_2
+    Title: Eli Uzun
+    Description: "500 \xF6\u011Fe topla."
+    Stat: 4
+    Target: 500
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: collect_3
+    Title: "M\u0131knat\u0131s Gibi"
+    Description: "2.500 \xF6\u011Fe topla."
+    Stat: 4
+    Target: 2500
+    Reward:
+      Kind: 0
+      Amount: 750
+      ItemId: 
+  - Id: collect_4
+    Title: Koleksiyoncu
+    Description: "10.000 \xF6\u011Fe topla."
+    Stat: 4
+    Target: 10000
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+  - Id: collect_5
+    Title: "Hi\xE7bir \u015Eey Ka\xE7maz"
+    Description: "50.000 \xF6\u011Fe topla."
+    Stat: 4
+    Target: 50000
+    Reward:
+      Kind: 1
+      Amount: 10
+      ItemId: 
+  - Id: power_1
+    Title: "G\xFC\xE7 Denemesi"
+    Description: "10 g\xFC\xE7lendirme kullan."
+    Stat: 5
+    Target: 10
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+  - Id: power_2
+    Title: "G\xFC\xE7l\xFC S\xF6rf\xE7\xFC"
+    Description: "50 g\xFC\xE7lendirme kullan."
+    Stat: 5
+    Target: 50
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: power_3
+    Title: "G\xFC\xE7 Ba\u011F\u0131ml\u0131s\u0131"
+    Description: "150 g\xFC\xE7lendirme kullan."
+    Stat: 5
+    Target: 150
+    Reward:
+      Kind: 0
+      Amount: 750
+      ItemId: 
+  - Id: power_4
+    Title: "S\xFCper \u015Earjl\u0131"
+    Description: "400 g\xFC\xE7lendirme kullan."
+    Stat: 5
+    Target: 400
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+  - Id: power_5
+    Title: Durdurulamaz
+    Description: "1.000 g\xFC\xE7lendirme kullan."
+    Stat: 5
+    Target: 1000
+    Reward:
+      Kind: 1
+      Amount: 10
+      ItemId: 
+  - Id: dive_1
+    Title: "\u0130lk Dal\u0131\u015F"
+    Description: "Su alt\u0131 bonusuna 3 kez gir."
+    Stat: 6
+    Target: 3
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+  - Id: dive_2
+    Title: Derin Merak
+    Description: "Su alt\u0131 bonusuna 15 kez gir."
+    Stat: 6
+    Target: 15
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: dive_3
+    Title: Mercan Dostu
+    Description: "Su alt\u0131 bonusuna 50 kez gir."
+    Stat: 6
+    Target: 50
+    Reward:
+      Kind: 0
+      Amount: 750
+      ItemId: 
+  - Id: dive_4
+    Title: "Derinlik Uzman\u0131"
+    Description: "Su alt\u0131 bonusuna 150 kez gir."
+    Stat: 6
+    Target: 150
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+  - Id: dive_5
+    Title: "Okyanusun \xC7ocu\u011Fu"
+    Description: "Su alt\u0131 bonusuna 400 kez gir."
+    Stat: 6
+    Target: 400
+    Reward:
+      Kind: 1
+      Amount: 10
+      ItemId: 
+  - Id: tsunami_1
+    Title: "Dev Dalgadan Ka\xE7\u0131\u015F"
+    Description: "1 tsunamiden sa\u011F \xE7\u0131k."
+    Stat: 7
+    Target: 1
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+  - Id: tsunami_2
+    Title: "So\u011Fukkanl\u0131"
+    Description: "5 tsunamiden sa\u011F \xE7\u0131k."
+    Stat: 7
+    Target: 5
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: tsunami_3
+    Title: "F\u0131rt\u0131na Avc\u0131s\u0131"
+    Description: "20 tsunamiden sa\u011F \xE7\u0131k."
+    Stat: 7
+    Target: 20
+    Reward:
+      Kind: 0
+      Amount: 750
+      ItemId: 
+  - Id: tsunami_4
+    Title: Tsunami Terbiyecisi
+    Description: "50 tsunamiden sa\u011F \xE7\u0131k."
+    Stat: 7
+    Target: 50
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+  - Id: tsunami_5
+    Title: "Do\u011Faya Meydan Okuyan"
+    Description: "150 tsunamiden sa\u011F \xE7\u0131k."
+    Stat: 7
+    Target: 150
+    Reward:
+      Kind: 1
+      Amount: 15
+      ItemId: 
+  - Id: mission_1
+    Title: "G\xF6rev Ba\u015F\u0131"
+    Description: "5 g\xF6rev tamamla."
+    Stat: 8
+    Target: 5
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+  - Id: mission_2
+    Title: "G\xFCnl\xFCk Rutin"
+    Description: "25 g\xF6rev tamamla."
+    Stat: 8
+    Target: 25
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: mission_3
+    Title: "G\xF6rev Delisi"
+    Description: "75 g\xF6rev tamamla."
+    Stat: 8
+    Target: 75
+    Reward:
+      Kind: 0
+      Amount: 750
+      ItemId: 
+  - Id: mission_4
+    Title: "S\xF6z\xFCn\xFCn Eri"
+    Description: "200 g\xF6rev tamamla."
+    Stat: 8
+    Target: 200
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+  - Id: mission_5
+    Title: "G\xF6rev Efsanesi"
+    Description: "500 g\xF6rev tamamla."
+    Stat: 8
+    Target: 500
+    Reward:
+      Kind: 1
+      Amount: 10
+      ItemId: 
+  - Id: town_1
+    Title: "Temel At\u0131ld\u0131"
+    Description: "Kasabada ilk binay\u0131 yap."
+    Stat: 9
+    Target: 1
+    Reward:
+      Kind: 0
+      Amount: 100
+      ItemId: 
+  - Id: town_2
+    Title: "Geli\u015Fen Sahil"
+    Description: "Kasabay\u0131 toplam 5 seviyeye getir."
+    Stat: 9
+    Target: 5
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: town_3
+    Title: Canlanan Kasaba
+    Description: "Kasabay\u0131 toplam 10 seviyeye getir."
+    Stat: 9
+    Target: 10
+    Reward:
+      Kind: 0
+      Amount: 750
+      ItemId: 
+  - Id: town_4
+    Title: "Turist Ak\u0131n\u0131"
+    Description: "Kasabay\u0131 toplam 15 seviyeye getir."
+    Stat: 9
+    Target: 15
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+  - Id: town_5
+    Title: Sahil Cenneti
+    Description: "Kasabay\u0131 toplam 20 seviyeye getir."
+    Stat: 9
+    Target: 20
+    Reward:
+      Kind: 1
+      Amount: 15
+      ItemId: 
+  - Id: league_1
+    Title: "G\xFCm\xFC\u015Fe Y\xFCkseli\u015F"
+    Description: "G\xFCm\xFC\u015F lige y\xFCksel."
+    Stat: 10
+    Target: 1
+    Reward:
+      Kind: 0
+      Amount: 250
+      ItemId: 
+  - Id: league_2
+    Title: "Alt\u0131n \xC7a\u011F"
+    Description: "Alt\u0131n lige y\xFCksel."
+    Stat: 10
+    Target: 2
+    Reward:
+      Kind: 0
+      Amount: 500
+      ItemId: 
+  - Id: league_3
+    Title: "Platin Pen\xE7e"
+    Description: "Platin lige y\xFCksel."
+    Stat: 10
+    Target: 3
+    Reward:
+      Kind: 0
+      Amount: 1000
+      ItemId: 
+  - Id: league_4
+    Title: "Elmas Par\u0131lt\u0131s\u0131"
+    Description: "Elmas lige y\xFCksel."
+    Stat: 10
+    Target: 4
+    Reward:
+      Kind: 0
+      Amount: 2500
+      ItemId: 
+  - Id: league_5
+    Title: Efsaneler Ligi
+    Description: "Efsane lige y\xFCksel."
+    Stat: 10
+    Target: 5
+    Reward:
+      Kind: 1
+      Amount: 25
+      ItemId: 

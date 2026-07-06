@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01b9ac0899a229a47aedd445a338442a, type: 3}
+  m_Name: obstacle_swordfish
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Obstacles.ObstacleDefinition
+  Id: obstacle_swordfish
+  DisplayName: "K\u0131l\u0131\xE7 Bal\u0131\u011F\u0131"
+  Prefab: {fileID: 7059787945652783971, guid: cb8bd6c7c8e49f743a9f85a93d26d5cb, type: 3}
+  ClearMethods: 2
+  LaneSpan: 1
+  Damage: 1

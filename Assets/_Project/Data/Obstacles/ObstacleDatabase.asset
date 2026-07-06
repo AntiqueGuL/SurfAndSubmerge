@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d99e9e664395bb0498140858eb98e9bd, type: 3}
+  m_Name: ObstacleDatabase
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Obstacles.ObstacleDatabase
+  _obstacles:
+  - {fileID: 11400000, guid: d6756e2329e222e498870e6f294e5df6, type: 2}
+  - {fileID: 11400000, guid: ec023dd1888865e4c9273290d35811ec, type: 2}
+  - {fileID: 11400000, guid: 699fcdd2b9ec0674aa6ffd1816ac7203, type: 2}
+  - {fileID: 11400000, guid: 5c55986684f996a4d889daf4732f40cd, type: 2}
+  - {fileID: 11400000, guid: f99e740f1a1a5d74fb8af70e32ba3d1f, type: 2}
+  - {fileID: 11400000, guid: df00e76848f18624ebf0ee3ecf6e0c85, type: 2}
+  - {fileID: 11400000, guid: 77b717fc5ee69c54b984d5278841ca51, type: 2}
+  - {fileID: 11400000, guid: 91ae4c9a3720c57409a8b361c8952ebe, type: 2}
+  - {fileID: 11400000, guid: 83c47b51c024cd8418ece04e7aae0926, type: 2}
+  - {fileID: 11400000, guid: f8294aea5fb7b7f46bb5e578ec10906a, type: 2}

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 179d64b142471e7439071a2ba9868196, type: 3}
+  m_Name: powerup_double_coins
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.PowerUps.PowerUpDefinition
+  Id: powerup_double_coins
+  DisplayName: x2 Para
+  Type: 4
+  Prefab: {fileID: 4844857359105645282, guid: 98139183c7f059b4980a8151bfbc688e, type: 3}
+  Icon: {fileID: 0}
+  Duration: 8
+  Magnitude: 2

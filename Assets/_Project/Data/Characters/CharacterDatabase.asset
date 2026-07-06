@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70cde353b0e843740851bdd99bd01656, type: 3}
+  m_Name: CharacterDatabase
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Characters.CharacterDatabase
+  _characters:
+  - {fileID: 11400000, guid: d01fc8de11455a84092d8d5b39096c3f, type: 2}
+  - {fileID: 11400000, guid: c1eed7c74e68cb14c81e7ed011054d9d, type: 2}
+  - {fileID: 11400000, guid: dfdfeb5a94aeee7408cb466b2b067499, type: 2}
+  - {fileID: 11400000, guid: af827d6fb6bce604b8a9be86d7385c5f, type: 2}

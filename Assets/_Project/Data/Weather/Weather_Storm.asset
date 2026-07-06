@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f85b66ec613f884998d2597ce174bd5, type: 3}
+  m_Name: Weather_Storm
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Weather.WeatherProfile
+  Type: 5
+  SunColor: {r: 0.6, g: 0.65, b: 0.75, a: 1}
+  SunIntensity: 0.5
+  SunEuler: {x: 60, y: -15, z: 0}
+  AmbientColor: {r: 0.25, g: 0.28, b: 0.34, a: 1}
+  FogEnabled: 1
+  FogColor: {r: 0.3, g: 0.34, b: 0.4, a: 1}
+  FogDensity: 0.028
+  RainIntensity: 1
+  BlendDuration: 4

@@ -1,0 +1,31 @@
+{
+    "name": "SurfAndSubmerge.Managers",
+    "rootNamespace": "SurfAndSubmerge.Managers",
+    "references": [
+        "SurfAndSubmerge.Core",
+        "SurfAndSubmerge.Data",
+        "SurfAndSubmerge.Systems",
+        "GoogleMobileAds",
+        "UnityEngine.Purchasing"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.google.ads.mobile",
+            "expression": "",
+            "define": "GOOGLE_MOBILE_ADS"
+        },
+        {
+            "name": "com.unity.purchasing",
+            "expression": "",
+            "define": "UNITY_PURCHASING"
+        }
+    ],
+    "noEngineReferences": false
+}

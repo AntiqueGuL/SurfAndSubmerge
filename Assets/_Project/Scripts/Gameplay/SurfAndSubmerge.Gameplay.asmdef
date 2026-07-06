@@ -1,0 +1,23 @@
+{
+    "name": "SurfAndSubmerge.Gameplay",
+    "rootNamespace": "SurfAndSubmerge.Gameplay",
+    "references": [
+        "SurfAndSubmerge.Core",
+        "SurfAndSubmerge.Data",
+        "SurfAndSubmerge.Systems",
+        "Unity.InputSystem",
+        "Unity.Cinemachine",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.Addressables",
+        "Unity.ResourceManager"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

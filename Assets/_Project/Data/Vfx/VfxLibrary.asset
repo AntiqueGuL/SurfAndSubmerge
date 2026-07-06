@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a028d4f228d5c7c4aa1f9d113a14d3cf, type: 3}
+  m_Name: VfxLibrary
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Vfx.VfxLibrary
+  _entries:
+  - Event: 0
+    Prefab: {fileID: 8363525898982750281, guid: 10b4cbf7fed950443aa4e541089cb658, type: 3}
+    Lifetime: 3
+    Scale: 1
+  - Event: 1
+    Prefab: {fileID: 4248743665058908193, guid: a68ad6246f3ab764db60e093d7667d01, type: 3}
+    Lifetime: 3
+    Scale: 1
+  - Event: 2
+    Prefab: {fileID: 8219483821306177951, guid: 9ab3850f132b9d649977d0bdb4c1fbf1, type: 3}
+    Lifetime: 3
+    Scale: 1
+  - Event: 3
+    Prefab: {fileID: 5023826643404024691, guid: 5fbd42106bc06bf4e92c89dff429f0d2, type: 3}
+    Lifetime: 3
+    Scale: 1

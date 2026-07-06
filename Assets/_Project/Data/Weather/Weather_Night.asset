@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f85b66ec613f884998d2597ce174bd5, type: 3}
+  m_Name: Weather_Night
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Weather.WeatherProfile
+  Type: 2
+  SunColor: {r: 0.55, g: 0.65, b: 1, a: 1}
+  SunIntensity: 0.45
+  SunEuler: {x: 35, y: -30, z: 0}
+  AmbientColor: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+  FogEnabled: 1
+  FogColor: {r: 0.08, g: 0.1, b: 0.2, a: 1}
+  FogDensity: 0.012
+  RainIntensity: 0
+  BlendDuration: 4

@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01b9ac0899a229a47aedd445a338442a, type: 3}
+  m_Name: obstacle_beam
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Obstacles.ObstacleDefinition
+  Id: obstacle_beam
+  DisplayName: "\u0130skele Kiri\u015Fi"
+  Prefab: {fileID: 802328399923490797, guid: 7b1e87c6f0822ef47b6520a9fd452fff, type: 3}
+  ClearMethods: 2
+  LaneSpan: 1
+  Damage: 1

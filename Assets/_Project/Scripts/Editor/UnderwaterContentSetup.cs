@@ -1,0 +1,628 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using SurfAndSubmerge.Core.Enums;
+using SurfAndSubmerge.Data.Ambient;
+using SurfAndSubmerge.Data.Collectibles;
+using SurfAndSubmerge.Data.Obstacles;
+using SurfAndSubmerge.Data.Treasure;
+using SurfAndSubmerge.Data.Weather;
+using SurfAndSubmerge.Gameplay.Ambient;
+using SurfAndSubmerge.Gameplay.Bonus;
+using SurfAndSubmerge.Gameplay.Obstacles;
+using SurfAndSubmerge.Gameplay.Track;
+using SurfAndSubmerge.Gameplay.Treasure;
+using SurfAndSubmerge.Gameplay.Vfx;
+using SurfAndSubmerge.Gameplay.Weather;
+using Object = UnityEngine.Object;
+
+namespace SurfAndSubmerge.Editor
+{
+    /// <summary>
+    /// Dresses the underwater bonus with the content it was missing: coral + seaweed (fed through
+    /// the existing <see cref="AmbientLifeSpawner"/> as stationary Underwater-zone creatures), a
+    /// light-shaft and reef fish school on <see cref="EnvironmentVfxController"/>, underwater-only
+    /// obstacle hazards + a pearl-weighted pickup catalog + the exit girdap for
+    /// <see cref="TrackSpawner"/>, and the treasure chest prefab the catalog was missing entirely.
+    /// Idempotent, same convention as VfxSetup/ScenePolishSetup — re-running only fills gaps.
+    /// </summary>
+    public static class UnderwaterContentSetup
+    {
+        private const string ScenePath = "Assets/_Project/Scenes/Game.unity";
+        private const string DataRoot = "Assets/_Project/Data";
+        private const string PrefabFolder = "Assets/_Project/Prefabs/Gameplay";
+        private const string MaterialFolder = PrefabFolder + "/Materials";
+        private const string VfxFolder = "Assets/_Project/Prefabs/Vfx";
+
+        [MenuItem("Surf & Submerge/Setup/Underwater Bonus (content + wiring)")]
+        private static void Setup() => Run();
+
+        internal static void Run()
+        {
+            if (!OpenGameScene())
+                return;
+
+            BuildSeaLife();
+            var lightShafts = BuildLightShafts();
+            var fishSchool = BuildFishSchoolPrefab();
+            WireEnvironmentVfx(lightShafts, fishSchool);
+
+            var underwaterObstacles = BuildUnderwaterObstacles();
+            var underwaterCollectibles = BuildUnderwaterCollectibles();
+            var exitWhirlpool = BuildExitWhirlpool();
+            WireTrackSpawner(underwaterObstacles, underwaterCollectibles, exitWhirlpool);
+
+            BuildTreasureChestPrefab();
+            WireUnderwaterWeather();
+
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            Debug.Log("[UnderwaterContentSetup] Underwater bonus dressed: coral/seaweed, light shafts, " +
+                      "fish school, hazards, pearl-weighted pickups, exit girdap, treasure chest. Dive in to see it.");
+        }
+
+        private static bool OpenGameScene()
+        {
+            if (EditorSceneManager.GetActiveScene().path == ScenePath)
+                return true;
+            if (!File.Exists(ScenePath))
+            {
+                Debug.LogError("[UnderwaterContentSetup] Game scene not found — run 'Playable Game Scene (FULL setup)' first.");
+                return false;
+            }
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return false;
+            EditorSceneManager.OpenScene(ScenePath);
+            return true;
+        }
+
+        // ==================== Coral + seaweed (fed through AmbientLifeSpawner) ====================
+
+        private static void BuildSeaLife()
+        {
+            var coral = Creature("creature_coral", "Mercan", AmbientZone.Underwater, 1f, 2.5f, 7f, -4.4f, -4.2f,
+                BuildCoralPrefab, speed: 0f, jitter: 0f, bobAmp: 0.03f, bobFreq: 0.15f, sway: 3f, swayFreq: 0.2f);
+            var seaweed = Creature("creature_seaweed", "Yosun", AmbientZone.Underwater, 1f, 2f, 6.5f, -4.4f, -4.3f,
+                BuildSeaweedPrefab, speed: 0f, jitter: 0f, bobAmp: 0.05f, bobFreq: 0.3f, sway: 12f, swayFreq: 0.5f);
+
+            var db = Asset<AmbientCreatureDatabase>(DataRoot + "/Ambient/AmbientCreatureDatabase.asset");
+            AppendMissingToArray(db, "_creatures", new Object[] { coral, seaweed });
+            EditorUtility.SetDirty(db);
+        }
+
+        private static AmbientCreatureDefinition Creature(string id, string display, AmbientZone zones,
+            float weight, float minSide, float maxSide, float minHeight, float maxHeight,
+            System.Func<GameObject> buildPrefab, float speed, float jitter, float bobAmp, float bobFreq,
+            float sway, float swayFreq)
+        {
+            var def = Asset<AmbientCreatureDefinition>($"{DataRoot}/Ambient/{id}.asset", d =>
+            {
+                d.Id = id;
+                d.DisplayName = display;
+                d.Zones = zones;
+                d.SpawnWeight = weight;
+                d.MinSideOffset = minSide;
+                d.MaxSideOffset = maxSide;
+                d.MinHeight = minHeight;
+                d.MaxHeight = maxHeight;
+            });
+
+            if (def.Prefab == null)
+            {
+                var prefab = buildPrefab();
+
+                var root = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(prefab));
+                try
+                {
+                    var motion = root.GetComponent<AmbientCreatureMotion>();
+                    var so = new SerializedObject(motion);
+                    so.FindProperty("_speed").floatValue = speed;
+                    so.FindProperty("_speedJitter").floatValue = jitter;
+                    so.FindProperty("_bobAmplitude").floatValue = bobAmp;
+                    so.FindProperty("_bobFrequency").floatValue = bobFreq;
+                    so.FindProperty("_swayAngle").floatValue = sway;
+                    so.FindProperty("_swayFrequency").floatValue = swayFreq;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    PrefabUtility.SaveAsPrefabAsset(root, AssetDatabase.GetAssetPath(prefab));
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+
+                def.Prefab = prefab;
+                EditorUtility.SetDirty(def);
+            }
+
+            return def;
+        }
+
+        private static GameObject CreatureRoot(string name, out GameObject existing)
+        {
+            existing = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{name}.prefab");
+            if (existing != null)
+                return null;
+
+            var root = new GameObject(name);
+            root.AddComponent<AmbientCreatureMotion>();
+            return root;
+        }
+
+        private static GameObject BuildCoralPrefab()
+        {
+            var root = CreatureRoot("Creature_Coral", out var existing);
+            if (root == null) return existing;
+
+            var orange = Mat("Creature_Coral_Orange", new Color(1f, 0.42f, 0.3f), 0.3f);
+            var purple = Mat("Creature_Coral_Purple", new Color(0.7f, 0.4f, 0.85f), 0.3f);
+
+            Part(root, PrimitiveType.Cylinder, "Branch_0", new Vector3(-0.15f, 0.25f, 0f), new Vector3(0.12f, 0.3f, 0.12f), new Vector3(0f, 0f, 12f), orange);
+            Part(root, PrimitiveType.Cylinder, "Branch_1", new Vector3(0.1f, 0.3f, 0.05f), new Vector3(0.1f, 0.35f, 0.1f), new Vector3(0f, 0f, -8f), orange);
+            Part(root, PrimitiveType.Cylinder, "Branch_2", new Vector3(0f, 0.4f, -0.1f), new Vector3(0.09f, 0.4f, 0.09f), new Vector3(6f, 0f, 0f), purple);
+            Part(root, PrimitiveType.Sphere, "Tip_0", new Vector3(-0.2f, 0.5f, 0f), new Vector3(0.16f, 0.16f, 0.16f), Vector3.zero, orange);
+            Part(root, PrimitiveType.Sphere, "Tip_1", new Vector3(0.14f, 0.62f, 0.08f), new Vector3(0.14f, 0.14f, 0.14f), Vector3.zero, orange);
+            Part(root, PrimitiveType.Sphere, "Base", Vector3.zero, new Vector3(0.4f, 0.18f, 0.4f), Vector3.zero, purple);
+
+            return SavePrefab(root, $"{PrefabFolder}/Creature_Coral.prefab");
+        }
+
+        private static GameObject BuildSeaweedPrefab()
+        {
+            var root = CreatureRoot("Creature_Seaweed", out var existing);
+            if (root == null) return existing;
+
+            var green = Mat("Creature_Seaweed", new Color(0.2f, 0.55f, 0.3f), 0.25f);
+            for (int i = 0; i < 4; i++)
+            {
+                float x = (i - 1.5f) * 0.18f;
+                float height = 1.2f + i * 0.25f;
+                Part(root, PrimitiveType.Cylinder, $"Blade_{i}",
+                    new Vector3(x, height * 0.5f, 0f), new Vector3(0.05f, height * 0.5f, 0.05f), Vector3.zero, green);
+            }
+
+            return SavePrefab(root, $"{PrefabFolder}/Creature_Seaweed.prefab");
+        }
+
+        // ==================== Light shafts + fish school (EnvironmentVfxController features) ====================
+
+        private static GameObject BuildLightShafts()
+        {
+            string path = VfxFolder + "/Vfx_LightShafts.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null)
+                return existing;
+
+            string matPath = VfxFolder + "/VfxLightShaft.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                // Sprites/Default is double-sided, so the beams read from either side of the track.
+                mat = new Material(Shader.Find("Sprites/Default")) { mainTexture = LightShaftTexture() };
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+
+            var root = new GameObject("Vfx_LightShafts");
+            Beam(root.transform, "Beam_A", new Vector3(-2.5f, 6f, 4f), new Vector3(2.2f, 12f, 1f), -12f, mat);
+            Beam(root.transform, "Beam_B", new Vector3(1.8f, 6f, 10f), new Vector3(1.6f, 10f, 1f), 8f, mat);
+            Beam(root.transform, "Beam_C", new Vector3(0.2f, 6f, 16f), new Vector3(2.6f, 14f, 1f), -4f, mat);
+
+            return SavePrefab(root, path);
+        }
+
+        private static void Beam(Transform parent, string name, Vector3 localPos, Vector3 localScale, float tiltZ, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = localScale;
+            go.transform.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+
+        /// <summary>Soft vertical band, bright near the top (the surface) fading out toward the depths.</summary>
+        private static Texture2D LightShaftTexture()
+        {
+            const string path = VfxFolder + "/LightShaft.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing != null)
+                return existing;
+
+            const int w = 64, h = 256;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            for (int y = 0; y < h; y++)
+            {
+                float v = y / (float)(h - 1); // 0 bottom .. 1 top
+                float fade = Mathf.SmoothStep(0f, 1f, v);
+                for (int x = 0; x < w; x++)
+                {
+                    float u = Mathf.Abs(x / (float)(w - 1) - 0.5f) * 2f;
+                    float edge = Mathf.Clamp01(1f - u * u);
+                    tex.SetPixel(x, y, new Color(0.85f, 0.95f, 1f, fade * edge * 0.35f));
+                }
+            }
+
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.SaveAndReimport();
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static GameObject BuildFishSchoolPrefab()
+        {
+            string path = $"{PrefabFolder}/Vfx_FishSchool.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null)
+                return existing;
+
+            var root = new GameObject("Vfx_FishSchool");
+            root.AddComponent<FishSchool>();
+
+            var body = Mat("Creature_ReefFish", new Color(1f, 0.65f, 0.2f), 0.6f);
+            var fin = Mat("Creature_ReefFish_Fin", new Color(1f, 0.8f, 0.3f), 0.6f);
+
+            for (int i = 0; i < 8; i++)
+            {
+                var fish = new GameObject($"Fish_{i}");
+                fish.transform.SetParent(root.transform, false);
+                fish.transform.localPosition = new Vector3(
+                    Random.Range(-2.5f, 2.5f), Random.Range(-1f, 1f), Random.Range(0f, 18f));
+                fish.transform.localRotation = Quaternion.Euler(0f, Random.Range(-15f, 15f), 0f);
+
+                Part(fish.transform, PrimitiveType.Capsule, "Body", Vector3.zero,
+                    new Vector3(0.12f, 0.12f, 0.28f), new Vector3(90f, 0f, 0f), body);
+                Part(fish.transform, PrimitiveType.Cube, "Tail", new Vector3(0f, 0f, -0.18f),
+                    new Vector3(0.02f, 0.14f, 0.12f), Vector3.zero, fin);
+            }
+
+            return SavePrefab(root, path);
+        }
+
+        private static void WireEnvironmentVfx(GameObject lightShaftsPrefab, GameObject fishSchoolPrefab)
+        {
+            var environment = Object.FindFirstObjectByType<EnvironmentVfxController>(FindObjectsInactive.Include);
+            if (environment == null)
+                return;
+
+            var so = new SerializedObject(environment);
+            AssignFeature(so, "_lightShafts", lightShaftsPrefab, environment.transform, new Vector3(0f, 0.5f, 12f), Vector3.one);
+            AssignFeature(so, "_fishSchool", fishSchoolPrefab, environment.transform, new Vector3(3f, -1.5f, 10f), Vector3.one);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AssignFeature(SerializedObject serialized, string property,
+            GameObject prefab, Transform parent, Vector3 localPos, Vector3 localScale)
+        {
+            var slot = serialized.FindProperty(property);
+            if (slot.objectReferenceValue != null || prefab == null)
+                return;
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent.gameObject.scene);
+            instance.transform.SetParent(parent, false);
+            instance.transform.localPosition = localPos;
+            instance.transform.localScale = localScale;
+            slot.objectReferenceValue = instance;
+        }
+
+        // ==================== Underwater obstacles ====================
+
+        private static ObstacleDatabase BuildUnderwaterObstacles()
+        {
+            var urchinMat = Mat("Obstacle_Urchin", new Color(0.35f, 0.15f, 0.45f), 0.3f);
+            var jellyMat = Mat("Obstacle_JellySwarm", new Color(0.85f, 0.4f, 0.85f), 0.7f);
+
+            var urchin = ObstacleDef("obstacle_uw_urchin", "Deniz Kirpisi", ObstacleClear.Jump, 1);
+            var jelly = ObstacleDef("obstacle_uw_jelly_swarm", "Denizanası Sürüsü", ObstacleClear.Slide, 1);
+
+            LinkUnderwaterObstacle(urchin, "Obstacle_UwUrchin",
+                new Vector3(1f, 0.9f, 1f), new Vector3(0f, 0.4f, 0f), t => BuildUrchinVisual(t, urchinMat));
+            LinkUnderwaterObstacle(jelly, "Obstacle_UwJellySwarm",
+                new Vector3(1.4f, 1f, 0.8f), new Vector3(0f, 1.3f, 0f), t => BuildJellySwarmVisual(t, jellyMat));
+
+            var db = Asset<ObstacleDatabase>(DataRoot + "/Obstacles/UnderwaterObstacleDatabase.asset");
+            AppendMissingToArray(db, "_obstacles", new Object[] { urchin, jelly });
+            EditorUtility.SetDirty(db);
+            return db;
+        }
+
+        private static ObstacleDefinition ObstacleDef(string id, string display, ObstacleClear clear, int span) =>
+            Asset<ObstacleDefinition>($"{DataRoot}/Obstacles/{id}.asset", d =>
+            {
+                d.Id = id;
+                d.DisplayName = display;
+                d.ClearMethods = clear;
+                d.LaneSpan = span;
+                d.Damage = 1;
+                d.IsUnderwater = true;
+            });
+
+        private static void LinkUnderwaterObstacle(ObstacleDefinition def, string name,
+            Vector3 colliderSize, Vector3 colliderCenter, System.Action<Transform> buildVisual)
+        {
+            if (def.Prefab != null)
+                return;
+
+            string path = $"{PrefabFolder}/{name}.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                var root = new GameObject(name);
+                var box = root.AddComponent<BoxCollider>();
+                box.isTrigger = true;
+                box.size = colliderSize;
+                box.center = colliderCenter;
+                root.AddComponent<Obstacle>().Configure(def);
+                buildVisual(root.transform);
+                prefab = SavePrefab(root, path);
+            }
+
+            def.Prefab = prefab;
+            EditorUtility.SetDirty(def);
+        }
+
+        private static void BuildUrchinVisual(Transform root, Material mat)
+        {
+            Part(root, PrimitiveType.Sphere, "Core", new Vector3(0f, 0.35f, 0f), new Vector3(0.5f, 0.35f, 0.5f), Vector3.zero, mat);
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 8f;
+                var dir = new Vector3(Mathf.Cos(angle), 0.4f, Mathf.Sin(angle));
+                Part(root, PrimitiveType.Cube, $"Spike_{i}",
+                    new Vector3(dir.x * 0.3f, 0.5f, dir.z * 0.3f),
+                    new Vector3(0.04f, 0.35f, 0.04f),
+                    new Vector3(Mathf.Sin(angle) * 40f, 0f, Mathf.Cos(angle) * -40f),
+                    mat);
+            }
+        }
+
+        private static void BuildJellySwarmVisual(Transform root, Material mat)
+        {
+            float[] xs = { -0.5f, 0f, 0.5f };
+            for (int i = 0; i < xs.Length; i++)
+            {
+                var bellPos = new Vector3(xs[i], 1.3f, 0f);
+                Part(root, PrimitiveType.Sphere, $"Bell_{i}", bellPos, new Vector3(0.35f, 0.3f, 0.35f), Vector3.zero, mat);
+                for (int t = 0; t < 3; t++)
+                {
+                    float a = t * Mathf.PI * 2f / 3f;
+                    Part(root, PrimitiveType.Cube, $"Tentacle_{i}_{t}",
+                        bellPos + new Vector3(Mathf.Cos(a) * 0.1f, -0.35f, Mathf.Sin(a) * 0.1f),
+                        new Vector3(0.04f, 0.35f, 0.04f), Vector3.zero, mat);
+                }
+            }
+        }
+
+        // ==================== Underwater pickups + exit girdap ====================
+
+        private static CollectibleDatabase BuildUnderwaterCollectibles()
+        {
+            var db = Asset<CollectibleDatabase>(DataRoot + "/Collectibles/UnderwaterCollectibleDatabase.asset");
+            if (db.Collectibles == null || db.Collectibles.Count == 0)
+            {
+                var pearl = AssetDatabase.LoadAssetAtPath<CollectibleDefinition>(DataRoot + "/Collectibles/collectible_pearl.asset");
+                var shell = AssetDatabase.LoadAssetAtPath<CollectibleDefinition>(DataRoot + "/Collectibles/collectible_shell.asset");
+
+                var list = new List<Object>();
+                if (pearl != null) { list.Add(pearl); list.Add(pearl); list.Add(pearl); } // pearls read as the dive's reward, not a coincidence
+                if (shell != null) list.Add(shell);
+
+                if (list.Count > 0)
+                    SetObjectArray(db, "_collectibles", list);
+            }
+            EditorUtility.SetDirty(db);
+            return db;
+        }
+
+        private static GameObject BuildExitWhirlpool()
+        {
+            string path = $"{PrefabFolder}/Whirlpool_Exit.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null)
+                return existing;
+
+            var root = new GameObject("Whirlpool_Exit");
+            var box = root.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(2.6f, 2f, 2.6f);
+            box.center = new Vector3(0f, 1f, 0f);
+
+            var trigger = root.AddComponent<WhirlpoolTrigger>();
+            var so = new SerializedObject(trigger);
+            so.FindProperty("_kind").enumValueIndex = (int)WhirlpoolTrigger.Kind.Exit;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            Visual(PrimitiveType.Cylinder, root.transform, "Visual",
+                new Vector3(0f, 0.03f, 0f), new Vector3(2.6f, 0.05f, 2.6f),
+                Mat("Whirlpool_Exit", new Color(0.95f, 0.6f, 0.15f), 0.8f));
+
+            return SavePrefab(root, path);
+        }
+
+        private static void WireTrackSpawner(ObstacleDatabase underwaterObstacles,
+            CollectibleDatabase underwaterCollectibles, GameObject exitWhirlpool)
+        {
+            var spawner = Object.FindFirstObjectByType<TrackSpawner>(FindObjectsInactive.Include);
+            if (spawner == null)
+                return;
+
+            var so = new SerializedObject(spawner);
+            SetIfEmpty(so, "_underwaterObstacles", underwaterObstacles);
+            SetIfEmpty(so, "_underwaterCollectibles", underwaterCollectibles);
+            SetIfEmpty(so, "_exitWhirlpoolPrefab", exitWhirlpool);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetIfEmpty(SerializedObject so, string prop, Object value)
+        {
+            var p = so.FindProperty(prop);
+            if (p.objectReferenceValue == null)
+                p.objectReferenceValue = value;
+        }
+
+        // ==================== Treasure chest ====================
+
+        private static void BuildTreasureChestPrefab()
+        {
+            var chest = AssetDatabase.LoadAssetAtPath<TreasureChestDefinition>(DataRoot + "/Treasure/chest_mystery.asset");
+            if (chest == null || chest.Prefab != null)
+                return;
+
+            string path = $"{PrefabFolder}/TreasureChest_Mystery.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                var root = new GameObject("TreasureChest_Mystery");
+                var box = root.AddComponent<BoxCollider>();
+                box.isTrigger = true;
+                box.size = new Vector3(1f, 1f, 0.8f);
+                box.center = new Vector3(0f, 0.5f, 0f);
+                root.AddComponent<TreasureChest>();
+
+                var wood = Mat("TreasureChest_Wood", new Color(0.4f, 0.25f, 0.12f));
+                var gold = Mat("TreasureChest_Gold", new Color(1f, 0.82f, 0.2f), 0.85f);
+
+                Part(root.transform, PrimitiveType.Cube, "Base", new Vector3(0f, 0.3f, 0f), new Vector3(0.9f, 0.55f, 0.7f), Vector3.zero, wood);
+                Part(root.transform, PrimitiveType.Cube, "Lid", new Vector3(0f, 0.62f, -0.05f), new Vector3(0.92f, 0.25f, 0.72f), new Vector3(-12f, 0f, 0f), wood);
+                Part(root.transform, PrimitiveType.Cube, "Band", new Vector3(0f, 0.3f, 0f), new Vector3(0.94f, 0.1f, 0.74f), Vector3.zero, gold);
+                Part(root.transform, PrimitiveType.Sphere, "Latch", new Vector3(0f, 0.55f, 0.36f), new Vector3(0.14f, 0.14f, 0.1f), Vector3.zero, gold);
+
+                prefab = SavePrefab(root, path);
+            }
+
+            var so = new SerializedObject(chest);
+            so.FindProperty("_prefab").objectReferenceValue = prefab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(chest);
+        }
+
+        // ==================== Underwater fog/lighting ====================
+
+        private static void WireUnderwaterWeather()
+        {
+            var weather = Object.FindFirstObjectByType<WeatherSystem>(FindObjectsInactive.Include);
+            if (weather == null)
+                return;
+
+            var so = new SerializedObject(weather);
+            var slot = so.FindProperty("_underwaterProfile");
+            if (slot.objectReferenceValue == null)
+                slot.objectReferenceValue = BuildUnderwaterWeatherProfile();
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static WeatherProfile BuildUnderwaterWeatherProfile() =>
+            Asset<WeatherProfile>(DataRoot + "/Weather/Weather_Underwater.asset", p =>
+            {
+                p.SunColor = new Color(0.4f, 0.75f, 0.8f);
+                p.SunIntensity = 0.35f;
+                p.SunEuler = new Vector3(70f, -30f, 0f);
+                p.AmbientColor = new Color(0.05f, 0.25f, 0.3f);
+                p.FogEnabled = true;
+                p.FogColor = new Color(0.02f, 0.2f, 0.28f);
+                p.FogDensity = 0.05f;
+                p.RainIntensity = 0f;
+                p.BlendDuration = 1.2f;
+            });
+
+        // ==================== Shared plumbing (mirrors PlayableSceneSetup/ScenePolishSetup) ====================
+
+        private static T Asset<T>(string path, System.Action<T> init = null) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null)
+                return asset;
+            asset = ScriptableObject.CreateInstance<T>();
+            init?.Invoke(asset);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static void SetObjectArray(Object target, string prop, IReadOnlyList<Object> items)
+        {
+            var so = new SerializedObject(target);
+            var array = so.FindProperty(prop);
+            array.arraySize = items.Count;
+            for (int i = 0; i < items.Count; i++)
+                array.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Adds any candidate not already present, keeping existing entries untouched.</summary>
+        private static void AppendMissingToArray(Object target, string prop, IReadOnlyList<Object> candidates)
+        {
+            var so = new SerializedObject(target);
+            var array = so.FindProperty(prop);
+
+            var existing = new HashSet<Object>();
+            for (int i = 0; i < array.arraySize; i++)
+                existing.Add(array.GetArrayElementAtIndex(i).objectReferenceValue);
+
+            foreach (var candidate in candidates)
+            {
+                if (candidate == null || existing.Contains(candidate))
+                    continue;
+
+                int index = array.arraySize;
+                array.arraySize++;
+                array.GetArrayElementAtIndex(index).objectReferenceValue = candidate;
+                existing.Add(candidate);
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Material Mat(string name, Color color, float smoothness = 0.35f)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null)
+                return mat;
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+                shader = Shader.Find("Standard");
+            mat = new Material(shader) { color = color };
+            if (mat.HasProperty("_Smoothness"))
+                mat.SetFloat("_Smoothness", smoothness);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        private static GameObject Part(Transform parent, PrimitiveType type, string name,
+            Vector3 pos, Vector3 scale, Vector3 euler, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(go.GetComponent<Collider>()); // cosmetic only
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scale;
+            go.transform.localRotation = Quaternion.Euler(euler);
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        /// <summary>Primitive without its collider — pure visual child, parented directly under a root GameObject.</summary>
+        private static GameObject Part(GameObject root, PrimitiveType type, string name,
+            Vector3 pos, Vector3 scale, Vector3 euler, Material mat) => Part(root.transform, type, name, pos, scale, euler, mat);
+
+        private static GameObject Visual(PrimitiveType type, Transform parent, string name,
+            Vector3 localPos, Vector3 localScale, Material mat) => Part(parent, type, name, localPos, localScale, Vector3.zero, mat);
+
+        private static GameObject SavePrefab(GameObject go, string path)
+        {
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+    }
+}

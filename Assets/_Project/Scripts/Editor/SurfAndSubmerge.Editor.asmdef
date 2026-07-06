@@ -1,0 +1,25 @@
+{
+    "name": "SurfAndSubmerge.Editor",
+    "rootNamespace": "SurfAndSubmerge.Editor",
+    "references": [
+        "SurfAndSubmerge.Core",
+        "SurfAndSubmerge.Data",
+        "SurfAndSubmerge.Systems",
+        "SurfAndSubmerge.Gameplay",
+        "SurfAndSubmerge.UI",
+        "SurfAndSubmerge.Managers",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1e1c2e17b38d244da8e29341af09e98, type: 3}
+  m_Name: AmbienceProfile_Underwater
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Audio.AmbienceProfile
+  Loops:
+  - Label: Muffled Sea
+    Clip: {fileID: 8300000, guid: 099fcf60391a20a4f83354281a7c4982, type: 3}
+    Volume: 0.7
+    Breathe: 0.25
+    BreatheSpeed: 0.06
+    RoughWeatherGain: 1
+  - Label: Deep Sea Drone
+    Clip: {fileID: 8300000, guid: 3ec87e99945cf8149a982bb62467cca4, type: 3}
+    Volume: 0.5
+    Breathe: 0.35
+    BreatheSpeed: 0.05
+    RoughWeatherGain: 1
+  - Label: Bubbles
+    Clip: {fileID: 8300000, guid: 8e4eefa4385603e4787a9294b01e4679, type: 3}
+    Volume: 0.45
+    Breathe: 0.5
+    BreatheSpeed: 0.4
+    RoughWeatherGain: 1
+  Scatters:
+  - Label: Whale
+    Clips:
+    - {fileID: 8300000, guid: 9563dbc5a2e9d664fa11a63a004557f8, type: 3}
+    MinInterval: 18
+    MaxInterval: 45
+    MinVolume: 0.4
+    MaxVolume: 0.7
+    MinPitch: 0.85
+    MaxPitch: 1.05
+    PanWidth: 0.6
+    SurfaceOnly: 0
+    DaytimeOnly: 0
+  - Label: Bubble Bursts
+    Clips:
+    - {fileID: 8300000, guid: 8e4eefa4385603e4787a9294b01e4679, type: 3}
+    MinInterval: 5
+    MaxInterval: 14
+    MinVolume: 0.3
+    MaxVolume: 0.6
+    MinPitch: 0.9
+    MaxPitch: 1.15
+    PanWidth: 0.8
+    SurfaceOnly: 0
+    DaytimeOnly: 0

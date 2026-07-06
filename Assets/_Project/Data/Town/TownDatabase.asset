@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af3be1350d847cc409c8ce5b6bda4906, type: 3}
+  m_Name: TownDatabase
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Town.TownDatabase
+  _buildings:
+  - {fileID: 11400000, guid: b6c89df00efa31c4e80a7542f6115c4a, type: 2}
+  - {fileID: 11400000, guid: 8ae3f70ab940b374090070a0bb45ace4, type: 2}
+  - {fileID: 11400000, guid: f02d44a534a902a4c8f909b945ca6e9b, type: 2}
+  - {fileID: 11400000, guid: 1e9b12699f14c7c4cb3e73dc13d8deeb, type: 2}

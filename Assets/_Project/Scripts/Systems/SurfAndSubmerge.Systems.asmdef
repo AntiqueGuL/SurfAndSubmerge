@@ -1,0 +1,18 @@
+{
+    "name": "SurfAndSubmerge.Systems",
+    "rootNamespace": "SurfAndSubmerge.Systems",
+    "references": [
+        "SurfAndSubmerge.Core",
+        "SurfAndSubmerge.Data",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

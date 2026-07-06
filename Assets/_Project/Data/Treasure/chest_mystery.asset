@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fb00274b6dac5d40aa6300a7241e1c4, type: 3}
+  m_Name: chest_mystery
+  m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Treasure.TreasureChestDefinition
+  _prefab: {fileID: 3658397076839700984, guid: 4ba58dbbcfda40844b60e4c4b213cb9d, type: 3}
+  _spawnWeight: 1
+  _loot:
+  - Label: 1000 Coins
+    Reward:
+      Kind: 0
+      Amount: 1000
+      ItemId: 
+    Weight: 30
+  - Label: 2000 Coins
+    Reward:
+      Kind: 0
+      Amount: 2000
+      ItemId: 
+    Weight: 15
+  - Label: 5 Pearls
+    Reward:
+      Kind: 1
+      Amount: 5
+      ItemId: 
+    Weight: 15
+  - Label: 15 Pearls
+    Reward:
+      Kind: 1
+      Amount: 15
+      ItemId: 
+    Weight: 5
+  - Label: 5 Character Pieces
+    Reward:
+      Kind: 5
+      Amount: 5
+      ItemId: 
+    Weight: 15
+  - Label: 5 Board Pieces
+    Reward:
+      Kind: 6
+      Amount: 5
+      ItemId: 
+    Weight: 15
