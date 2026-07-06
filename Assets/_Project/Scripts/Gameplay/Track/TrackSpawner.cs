@@ -53,7 +53,10 @@ namespace SurfAndSubmerge.Gameplay.Track
         [SerializeField, Range(0f, 1f)] private float _chestChance = 0.03f;
         [SerializeField, Range(0f, 1f)] private float _whirlpoolChance = 0.02f;
         [SerializeField, Range(0f, 1f)] private float _underwaterObstacleChance = 0.2f;
-        [SerializeField, Range(0f, 1f)] private float _exitWhirlpoolChance = 0.035f;
+        [Tooltip("Higher than the surface chest chance on purpose — a short dive should reliably offer one.")]
+        [SerializeField, Range(0f, 1f)] private float _underwaterChestChance = 0.07f;
+        [Tooltip("Tuned so a 7-10s dive reliably passes at least one exit girdap instead of always timing out.")]
+        [SerializeField, Range(0f, 1f)] private float _exitWhirlpoolChance = 0.09f;
 
         private const int LaneCount = 3;
         private const int AllLanesBlocked = -2;
@@ -246,8 +249,9 @@ namespace SurfAndSubmerge.Gameplay.Track
                 SpawnPickup(RandomFrom(pickups)?.Prefab, lane, z);
             }
 
-            // Rare treasure chest during the dive too.
-            if (_chests != null && Random.value < _chestChance)
+            // Rare treasure chest during the dive too — its own chance so tuning the surface
+            // rate never accidentally starves (or floods) the underwater one.
+            if (_chests != null && Random.value < _underwaterChestChance)
             {
                 var def = _chests.GetRandom();
                 int lane = FreeLane(blockedLane);

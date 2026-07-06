@@ -58,6 +58,7 @@ namespace SurfAndSubmerge.Editor
             BuildTreasureChestPrefab();
             WireUnderwaterWeather();
             WireSeabed();
+            TuneUnderwaterBalance();
 
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
@@ -601,6 +602,51 @@ namespace SurfAndSubmerge.Editor
             Object.DestroyImmediate(tex);
             AssetDatabase.ImportAsset(path);
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // ==================== Balance tuning ====================
+
+        /// <summary>
+        /// First-pass placement/atmosphere numbers turned out too sparse and too subtle in an
+        /// actual playtest (coral/seaweed read as distant horizon dots, fog barely tinted the
+        /// sky, a short dive could easily never roll a chest or an exit girdap at all). Unlike
+        /// the rest of this file, these are deliberately force-applied on every run — they are
+        /// balance values nobody has hand-tuned yet, not references to preserve.
+        /// </summary>
+        private static void TuneUnderwaterBalance()
+        {
+            Retune("creature_coral", minSide: 1.5f, maxSide: 3.5f, weight: 2.5f);
+            Retune("creature_seaweed", minSide: 1.3f, maxSide: 3.2f, weight: 2.5f);
+
+            var weather = AssetDatabase.LoadAssetAtPath<WeatherProfile>(DataRoot + "/Weather/Weather_Underwater.asset");
+            if (weather != null)
+            {
+                weather.FogDensity = 0.14f;
+                weather.AmbientColor = new Color(0.03f, 0.18f, 0.22f);
+                weather.SunIntensity = 0.25f;
+                EditorUtility.SetDirty(weather);
+            }
+
+            var spawner = Object.FindFirstObjectByType<TrackSpawner>(FindObjectsInactive.Include);
+            if (spawner != null)
+            {
+                var so = new SerializedObject(spawner);
+                so.FindProperty("_exitWhirlpoolChance").floatValue = 0.09f;
+                so.FindProperty("_underwaterChestChance").floatValue = 0.07f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private static void Retune(string creatureId, float minSide, float maxSide, float weight)
+        {
+            var def = AssetDatabase.LoadAssetAtPath<AmbientCreatureDefinition>($"{DataRoot}/Ambient/{creatureId}.asset");
+            if (def == null)
+                return;
+
+            def.MinSideOffset = minSide;
+            def.MaxSideOffset = maxSide;
+            def.SpawnWeight = weight;
+            EditorUtility.SetDirty(def);
         }
 
         // ==================== Shared plumbing (mirrors PlayableSceneSetup/ScenePolishSetup) ====================

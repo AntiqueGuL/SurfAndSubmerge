@@ -8,8 +8,10 @@ namespace SurfAndSubmerge.Gameplay.Cameras
     /// <summary>
     /// A lightweight, Cinemachine-style camera rig for the runner. Smoothly follows the
     /// target (SmoothDamp damping), blends between named shots (Run / Tsunami / Underwater)
-    /// with eased curves, and layers additive shake and zoom on top. All work happens in a
-    /// single LateUpdate after the target has moved, so framing never lags a frame.
+    /// with eased curves, and layers additive shake, idle sway and zoom on top. Also swaps the
+    /// skybox for a solid murky color while diving, since fog alone doesn't touch the sky. All
+    /// work happens in a single LateUpdate after the target has moved, so framing never lags a
+    /// frame.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraDirector : MonoBehaviour, ICameraDirector
@@ -35,6 +37,10 @@ namespace SurfAndSubmerge.Gameplay.Cameras
         [SerializeField] private float _underwaterSwayAmplitude = 0.15f;
         [SerializeField, Min(0.01f)] private float _swayFrequency = 0.35f;
 
+        [Header("Underwater background")]
+        [Tooltip("Solid background swapped in for the skybox while diving — sells the murky depth the fog alone can't.")]
+        [SerializeField] private Color _underwaterBackground = new(0.02f, 0.15f, 0.2f);
+
         [Header("FOV smoothing")]
         [SerializeField, Min(0.01f)] private float _fovDamping = 0.12f;
 
@@ -42,6 +48,9 @@ namespace SurfAndSubmerge.Gameplay.Cameras
         private TraumaShake _shake;
         private IBonusMode _bonus;
         private float _swayBlend; // 0 = surface amplitude, 1 = underwater amplitude, eased
+        private CameraClearFlags _surfaceClearFlags;
+        private Color _surfaceBackground;
+        private bool _showingUnderwaterBg;
 
         // Blend state
         private CameraShotState _from, _to, _current;
@@ -63,6 +72,8 @@ namespace SurfAndSubmerge.Gameplay.Cameras
             _camera = GetComponent<Camera>();
             _shake = new TraumaShake(_shakeMaxOffset, _shakeMaxRoll);
             _blendCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+            _surfaceClearFlags = _camera.clearFlags;
+            _surfaceBackground = _camera.backgroundColor;
 
             _current = ResolveState(CameraShot.Run);
             _from = _to = _current;
@@ -141,6 +152,7 @@ namespace SurfAndSubmerge.Gameplay.Cameras
             // Gentle idle sway on top — barely there on the surface, an adrift feel underwater.
             bool diving = _bonus != null && _bonus.IsActive;
             _swayBlend = Mathf.MoveTowards(_swayBlend, diving ? 1f : 0f, dt);
+            SwapUnderwaterBackground();
             float swayAmp = Mathf.Lerp(_swayAmplitude, _underwaterSwayAmplitude, _swayBlend);
             Vector3 swayOffset = new Vector3(
                 Mathf.Sin(Time.time * _swayFrequency * 1.3f),
@@ -173,6 +185,22 @@ namespace SurfAndSubmerge.Gameplay.Cameras
             _zoomCurrent = Mathf.SmoothDamp(_zoomCurrent, _zoomTarget, ref _zoomVelocity, _zoomBlend, Mathf.Infinity, dt);
             if (Mathf.Abs(_punch) > 0.001f)
                 _punch = Mathf.MoveTowards(_punch, 0f, _punchRate * dt);
+        }
+
+        /// <summary>
+        /// The skybox doesn't react to fog, so a bright sky would give the dive away — swap to a
+        /// solid murky color mid-blend (same trick as the seabed material) so it reads as the same
+        /// underwater world's atmosphere instead of open sky.
+        /// </summary>
+        private void SwapUnderwaterBackground()
+        {
+            bool wantUnderwater = _swayBlend > 0.5f;
+            if (wantUnderwater == _showingUnderwaterBg)
+                return;
+
+            _showingUnderwaterBg = wantUnderwater;
+            _camera.clearFlags = wantUnderwater ? CameraClearFlags.SolidColor : _surfaceClearFlags;
+            _camera.backgroundColor = wantUnderwater ? _underwaterBackground : _surfaceBackground;
         }
 
         private void SnapToTarget()
