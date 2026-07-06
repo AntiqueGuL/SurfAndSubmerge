@@ -1,4 +1,5 @@
 using UnityEngine;
+using SurfAndSubmerge.Core.Services;
 
 namespace SurfAndSubmerge.Gameplay.Track
 {
@@ -7,7 +8,9 @@ namespace SurfAndSubmerge.Gameplay.Track
     /// crossing sine wave trains through it every frame, plus a slow texture scroll. Phases
     /// are computed from <b>world</b> position, so the leap-frogging tiles stay seamless — a
     /// wave crest crosses tile borders without a visible joint. Purely visual: the flat
-    /// BoxCollider underneath remains the ground the CharacterController surfs on.
+    /// BoxCollider underneath remains the ground the CharacterController surfs on. While the
+    /// underwater bonus is active, the same tile calms into a sandy seabed: waves flatten to a
+    /// gentle ripple and the material swaps once the dive is mostly done (the splash masks it).
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class WaterSurface : MonoBehaviour
@@ -30,19 +33,33 @@ namespace SurfAndSubmerge.Gameplay.Track
         [SerializeField] private Vector2 _scroll = new(0.015f, 0.05f);
         [SerializeField] private Vector2 _tiling = new(4f, 6f);
 
+        [Header("Underwater bonus (sea floor)")]
+        [Tooltip("Sandy seabed look swapped in while diving. Leave empty to keep the water material.")]
+        [SerializeField] private Material _seabedMaterial;
+        [Tooltip("Wave amplitude scale while submerged — calm ripples instead of open-ocean swell.")]
+        [SerializeField, Range(0f, 1f)] private float _seabedAmplitudeScale = 0.15f;
+        [SerializeField, Min(0.05f)] private float _diveBlendSeconds = 1.2f;
+
         private static readonly int BaseMapSt = Shader.PropertyToID("_BaseMap_ST");
 
         private Mesh _mesh;
         private Vector3[] _vertices;
         private MeshRenderer _renderer;
         private MaterialPropertyBlock _block;
+        private Material _surfaceMaterial;
+        private IBonusMode _bonus;
+        private float _dive; // 0 = surface, 1 = fully submerged, eased
+        private bool _showingSeabed;
 
         private void Awake()
         {
             _renderer = GetComponent<MeshRenderer>();
             _block = new MaterialPropertyBlock();
+            _surfaceMaterial = _renderer.sharedMaterial;
             BuildGrid();
         }
+
+        private void Start() => ServiceLocator.TryGet(out _bonus);
 
         private void BuildGrid()
         {
@@ -95,6 +112,11 @@ namespace SurfAndSubmerge.Gameplay.Track
 
         private void Update()
         {
+            bool diving = _bonus != null && _bonus.IsActive;
+            _dive = Mathf.MoveTowards(_dive, diving ? 1f : 0f, Time.deltaTime / _diveBlendSeconds);
+            SwapSeabedMaterial();
+
+            float amplitudeScale = Mathf.Lerp(1f, _seabedAmplitudeScale, _dive);
             float time = Time.time;
             float kA = 2f * Mathf.PI / _wavelengthA;
             float kB = 2f * Mathf.PI / _wavelengthB;
@@ -107,8 +129,8 @@ namespace SurfAndSubmerge.Gameplay.Track
                 float wz = origin.z + v.z;
 
                 // World-space phases keep neighbouring (and recycled) tiles continuous.
-                float wave = Mathf.Sin(wz * kA + time * _speedA) * _amplitudeA
-                           + Mathf.Sin((wx + wz) * 0.7071f * kB + time * _speedB) * _amplitudeB;
+                float wave = (Mathf.Sin(wz * kA + time * _speedA) * _amplitudeA
+                           + Mathf.Sin((wx + wz) * 0.7071f * kB + time * _speedB) * _amplitudeB) * amplitudeScale;
                 _vertices[i].y = wave;
             }
 
@@ -119,6 +141,20 @@ namespace SurfAndSubmerge.Gameplay.Track
             _renderer.GetPropertyBlock(_block);
             _block.SetVector(BaseMapSt, new Vector4(_tiling.x, _tiling.y, time * _scroll.x, time * _scroll.y));
             _renderer.SetPropertyBlock(_block);
+        }
+
+        /// <summary>Swaps mid-blend rather than at the extremes — the dive splash/fog masks the pop.</summary>
+        private void SwapSeabedMaterial()
+        {
+            if (_seabedMaterial == null)
+                return;
+
+            bool wantSeabed = _dive > 0.5f;
+            if (wantSeabed == _showingSeabed)
+                return;
+
+            _showingSeabed = wantSeabed;
+            _renderer.sharedMaterial = wantSeabed ? _seabedMaterial : _surfaceMaterial;
         }
     }
 }

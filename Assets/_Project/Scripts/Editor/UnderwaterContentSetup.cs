@@ -21,12 +21,13 @@ using Object = UnityEngine.Object;
 namespace SurfAndSubmerge.Editor
 {
     /// <summary>
-    /// Dresses the underwater bonus with the content it was missing: coral + seaweed (fed through
-    /// the existing <see cref="AmbientLifeSpawner"/> as stationary Underwater-zone creatures), a
-    /// light-shaft and reef fish school on <see cref="EnvironmentVfxController"/>, underwater-only
-    /// obstacle hazards + a pearl-weighted pickup catalog + the exit girdap for
-    /// <see cref="TrackSpawner"/>, and the treasure chest prefab the catalog was missing entirely.
-    /// Idempotent, same convention as VfxSetup/ScenePolishSetup — re-running only fills gaps.
+    /// Dresses the underwater bonus with the content it was missing: a sandy sea floor swapped
+    /// onto <see cref="WaterSurface"/> while diving, coral + seaweed (fed through the existing
+    /// <see cref="AmbientLifeSpawner"/> as stationary Underwater-zone creatures), a light-shaft
+    /// and reef fish school on <see cref="EnvironmentVfxController"/>, underwater-only obstacle
+    /// hazards + a pearl-weighted pickup catalog + the exit girdap for <see cref="TrackSpawner"/>,
+    /// and the treasure chest prefab the catalog was missing entirely. Idempotent, same
+    /// convention as VfxSetup/ScenePolishSetup — re-running only fills gaps.
     /// </summary>
     public static class UnderwaterContentSetup
     {
@@ -56,10 +57,11 @@ namespace SurfAndSubmerge.Editor
 
             BuildTreasureChestPrefab();
             WireUnderwaterWeather();
+            WireSeabed();
 
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
-            Debug.Log("[UnderwaterContentSetup] Underwater bonus dressed: coral/seaweed, light shafts, " +
+            Debug.Log("[UnderwaterContentSetup] Underwater bonus dressed: sea floor, coral/seaweed, light shafts, " +
                       "fish school, hazards, pearl-weighted pickups, exit girdap, treasure chest. Dive in to see it.");
         }
 
@@ -532,6 +534,74 @@ namespace SurfAndSubmerge.Editor
                 p.RainIntensity = 0f;
                 p.BlendDuration = 1.2f;
             });
+
+        // ==================== Sea floor ====================
+
+        private static void WireSeabed()
+        {
+            var mat = BuildSeabedMaterial();
+            foreach (var water in Object.FindObjectsByType<WaterSurface>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var so = new SerializedObject(water);
+                var slot = so.FindProperty("_seabedMaterial");
+                if (slot.objectReferenceValue == null)
+                    slot.objectReferenceValue = mat;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private static Material BuildSeabedMaterial()
+        {
+            string path = MaterialFolder + "/Water_Seabed.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null)
+                return mat;
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+                shader = Shader.Find("Standard");
+            mat = new Material(shader) { color = new Color(0.78f, 0.68f, 0.45f) };
+            mat.SetTexture("_BaseMap", SeabedTexture());
+            if (mat.HasProperty("_Smoothness"))
+                mat.SetFloat("_Smoothness", 0.1f); // sand, not glossy water
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        /// <summary>Tileable mottled sand — soft tan noise with darker pebble speckles.</summary>
+        private static Texture2D SeabedTexture()
+        {
+            const string path = MaterialFolder + "/SeabedSand.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing != null)
+                return existing;
+
+            const int size = 256;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var rng = new System.Random(7);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x * 2f * Mathf.PI / size;
+                    float v = y * 2f * Mathf.PI / size;
+                    float n = Mathf.Sin(u * 5f) * Mathf.Sin(v * 6f) + 0.5f * Mathf.Sin(u * 11f - v * 3f);
+                    float shade = Mathf.InverseLerp(-1.5f, 1.5f, n);
+                    var sand = Color.Lerp(new Color(0.62f, 0.52f, 0.34f), new Color(0.85f, 0.76f, 0.55f), shade);
+
+                    // Sparse darker speckles read as pebbles/shell grit.
+                    if (rng.NextDouble() < 0.02)
+                        sand = Color.Lerp(sand, new Color(0.35f, 0.3f, 0.22f), 0.6f);
+
+                    tex.SetPixel(x, y, sand);
+                }
+            }
+
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
 
         // ==================== Shared plumbing (mirrors PlayableSceneSetup/ScenePolishSetup) ====================
 
