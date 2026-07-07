@@ -499,7 +499,12 @@ namespace SurfAndSubmerge.Editor
             if (spawner == null)
                 return;
 
+            // The base game setup never wired this at all — chests (surface and underwater
+            // alike) have never been able to spawn.
+            var chests = AssetDatabase.LoadAssetAtPath<TreasureChestDatabase>(DataRoot + "/Treasure/TreasureChestDatabase.asset");
+
             var so = new SerializedObject(spawner);
+            SetIfEmpty(so, "_chests", chests);
             SetIfEmpty(so, "_underwaterObstacles", underwaterObstacles);
             SetIfEmpty(so, "_underwaterCollectibles", underwaterCollectibles);
             SetIfEmpty(so, "_exitWhirlpoolPrefab", exitWhirlpool);

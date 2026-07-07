@@ -10,8 +10,10 @@ namespace SurfAndSubmerge.Gameplay.Ambient
     /// Keeps the world feeling alive: as the player advances it seeds decorative creatures
     /// (whales, gulls, jellyfish…) off to the sides of the track and recycles them once they
     /// fall behind, all through <see cref="IPoolManager"/>. Sky and surface creatures appear
-    /// during the normal run; underwater ones only while the bonus dive is active. Purely
-    /// cosmetic — nothing spawns on the lanes themselves.
+    /// during the normal run; underwater ones only while the bonus dive is active — and any
+    /// surface stragglers still active are cleared the instant the dive starts, so the shared
+    /// <see cref="_maxAlive"/> cap can't starve underwater spawns and nothing from the surface
+    /// lingers in a biome it doesn't belong in. Purely cosmetic — nothing spawns on the lanes.
     /// </summary>
     public sealed class AmbientLifeSpawner : MonoBehaviour
     {
@@ -50,7 +52,32 @@ namespace SurfAndSubmerge.Gameplay.Ambient
         {
             ServiceLocator.TryGet(out _pool);
             ServiceLocator.TryGet(out _bonus);
+            if (_bonus != null)
+                _bonus.OnStarted += ReleaseActiveCreatures;
             _nextZ = (_player != null ? _player.position.z : 0f) + _spawnInterval;
+        }
+
+        private void OnDestroy()
+        {
+            if (_bonus != null)
+                _bonus.OnStarted -= ReleaseActiveCreatures;
+        }
+
+        /// <summary>
+        /// Without this, gulls/dolphins still circling from the surface (they only recycle by
+        /// distance) keep <see cref="_active"/> at its <see cref="_maxAlive"/> cap, silently
+        /// starving underwater spawns for a chunk of the dive — and they'd keep flying around a
+        /// biome they don't belong in. Purely decorative, so clearing them all outright is safe.
+        /// </summary>
+        private void ReleaseActiveCreatures()
+        {
+            if (_pool == null)
+                return;
+
+            foreach (var go in _active)
+                if (go != null)
+                    _pool.Release(go);
+            _active.Clear();
         }
 
         private void Update()
