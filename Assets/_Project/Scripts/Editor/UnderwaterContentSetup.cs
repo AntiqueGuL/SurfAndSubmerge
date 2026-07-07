@@ -49,7 +49,8 @@ namespace SurfAndSubmerge.Editor
             BuildSeaLife();
             var lightShafts = BuildLightShafts();
             var fishSchool = BuildFishSchoolPrefab();
-            WireEnvironmentVfx(lightShafts, fishSchool);
+            var caustics = BuildCausticsPrefab();
+            WireEnvironmentVfx(lightShafts, fishSchool, caustics);
 
             var underwaterObstacles = BuildUnderwaterObstacles();
             var underwaterCollectibles = BuildUnderwaterCollectibles();
@@ -418,7 +419,100 @@ namespace SurfAndSubmerge.Editor
             return SavePrefab(root, path);
         }
 
-        private static void WireEnvironmentVfx(GameObject lightShaftsPrefab, GameObject fishSchoolPrefab)
+        /// <summary>
+        /// Two large overlapping quads laid flat just above the seabed, each scrolling a
+        /// seamless caustic texture at its own speed/direction (<see cref="ScrollingQuad"/>) —
+        /// two independent additive layers read as a much busier shimmer than one ever could,
+        /// without needing a shader that samples the texture twice.
+        /// </summary>
+        private static GameObject BuildCausticsPrefab()
+        {
+            string path = VfxFolder + "/Vfx_Caustics.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null)
+                return existing;
+
+            var mat = AdditiveMaterial(VfxFolder + "/VfxCaustic.mat", CausticTexture());
+
+            var root = new GameObject("Vfx_Caustics");
+            CausticLayer(root.transform, "Layer_A", new Vector2(0.06f, 0.03f), tiling: 3f);
+            CausticLayer(root.transform, "Layer_B", new Vector2(-0.04f, 0.07f), tiling: 4.5f);
+
+            void CausticLayer(Transform parent, string name, Vector2 speed, float tiling)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                go.name = name;
+                Object.DestroyImmediate(go.GetComponent<Collider>());
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = new Vector3(0f, 0.02f, 10f); // just above the seabed, no z-fight
+                go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // flat, facing up
+                go.transform.localScale = new Vector3(16f, 30f, 1f);
+                go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+
+                var scroll = go.AddComponent<ScrollingQuad>();
+                var so = new SerializedObject(scroll);
+                so.FindProperty("_speed").vector2Value = speed;
+                so.FindProperty("_tiling").vector2Value = Vector2.one * tiling;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            return SavePrefab(root, path);
+        }
+
+        /// <summary>Seamless light-net pattern — additive-blended, it reads as shimmering caustics.</summary>
+        private static Texture2D CausticTexture()
+        {
+            const string path = VfxFolder + "/Caustic.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing != null)
+                return existing;
+
+            const int size = 256;
+
+            // Integer frequencies only, so Noise(x, y) == Noise(x + size, y) == Noise(x, y + size)
+            // exactly (sin/cos have period 2*pi) — the PNG tiles with zero seam. Verified below,
+            // not assumed.
+            float Noise(float x, float y)
+            {
+                float u = x * 2f * Mathf.PI / size;
+                float v = y * 2f * Mathf.PI / size;
+                float n1 = Mathf.Sin(u * 5f + Mathf.Sin(v * 3f)) * Mathf.Sin(v * 4f + Mathf.Sin(u * 2f));
+                float n2 = Mathf.Sin((u + v) * 3f) * Mathf.Sin((u - v) * 4f);
+                return Mathf.Abs(n1) * 0.6f + Mathf.Abs(n2) * 0.4f;
+            }
+
+            bool seamlessX = Mathf.Approximately(Noise(0f, 40f), Noise(size, 40f));
+            bool seamlessY = Mathf.Approximately(Noise(40f, 0f), Noise(40f, size));
+            if (!seamlessX || !seamlessY)
+                Debug.LogWarning($"[UnderwaterContentSetup] Caustic texture is NOT seamless (X:{seamlessX} Y:{seamlessY}).");
+            else
+                Debug.Log("[UnderwaterContentSetup] Caustic texture verified seamless/tileable.");
+
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float bright = Mathf.SmoothStep(0.35f, 0.85f, Noise(x, y));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, bright * 0.55f));
+                }
+            }
+
+            tex.wrapMode = TextureWrapMode.Repeat;
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.SaveAndReimport();
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static void WireEnvironmentVfx(GameObject lightShaftsPrefab, GameObject fishSchoolPrefab, GameObject causticsPrefab)
         {
             var environment = Object.FindFirstObjectByType<EnvironmentVfxController>(FindObjectsInactive.Include);
             if (environment == null)
@@ -427,6 +521,7 @@ namespace SurfAndSubmerge.Editor
             var so = new SerializedObject(environment);
             AssignFeature(so, "_lightShafts", lightShaftsPrefab, environment.transform, new Vector3(0f, 0.5f, 12f), Vector3.one);
             AssignFeature(so, "_fishSchool", fishSchoolPrefab, environment.transform, new Vector3(3f, -1.5f, 10f), Vector3.one);
+            AssignFeature(so, "_caustics", causticsPrefab, environment.transform, Vector3.zero, Vector3.one);
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
