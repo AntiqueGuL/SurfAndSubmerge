@@ -94,9 +94,11 @@ namespace SurfAndSubmerge.Editor
                 BuildCoralTubePrefab, speed: 0f, jitter: 0f, bobAmp: 0.02f, bobFreq: 0.1f, sway: 1.5f, swayFreq: 0.15f);
             var brainCoral = Creature("creature_coral_brain", "Beyin Mercanı", AmbientZone.Underwater, 1f, 2.8f, 7.5f, -4.45f, -4.3f,
                 BuildCoralBrainPrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 0f, swayFreq: 0.1f);
+            var reefCluster = Creature("creature_reef_cluster", "Resif Kümesi", AmbientZone.Underwater, 3.5f, 1.8f, 3.8f, -4.5f, -4.3f,
+                BuildReefClusterPrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 2f, swayFreq: 0.15f);
 
             var db = Asset<AmbientCreatureDatabase>(DataRoot + "/Ambient/AmbientCreatureDatabase.asset");
-            AppendMissingToArray(db, "_creatures", new Object[] { coral, seaweed, tubeCoral, brainCoral });
+            AppendMissingToArray(db, "_creatures", new Object[] { coral, seaweed, tubeCoral, brainCoral, reefCluster });
             EditorUtility.SetDirty(db);
         }
 
@@ -173,6 +175,7 @@ namespace SurfAndSubmerge.Editor
             Part(root, PrimitiveType.Sphere, "Tip_1", new Vector3(0.14f, 0.62f, 0.08f), new Vector3(0.14f, 0.14f, 0.14f), Vector3.zero, orange);
             Part(root, PrimitiveType.Sphere, "Base", Vector3.zero, new Vector3(0.4f, 0.18f, 0.4f), Vector3.zero, purple);
 
+            root.transform.localScale = Vector3.one * 3f; // a reef feature, not an ankle-height pebble
             return SavePrefab(root, $"{PrefabFolder}/Creature_Coral.prefab");
         }
 
@@ -190,6 +193,7 @@ namespace SurfAndSubmerge.Editor
                     new Vector3(x, height * 0.5f, 0f), new Vector3(0.05f, height * 0.5f, 0.05f), Vector3.zero, green);
             }
 
+            root.transform.localScale = Vector3.one * 2.5f;
             return SavePrefab(root, $"{PrefabFolder}/Creature_Seaweed.prefab");
         }
 
@@ -212,6 +216,7 @@ namespace SurfAndSubmerge.Editor
                     new Vector3(x, height, 0f), new Vector3(0.09f, 0.03f, 0.09f), Vector3.zero, dark);
             }
 
+            root.transform.localScale = Vector3.one * 3f;
             return SavePrefab(root, $"{PrefabFolder}/Creature_CoralTube.prefab");
         }
 
@@ -227,7 +232,47 @@ namespace SurfAndSubmerge.Editor
             Part(root, PrimitiveType.Sphere, "Bulge_0", new Vector3(0.18f, 0.48f, 0.1f), new Vector3(0.3f, 0.22f, 0.3f), Vector3.zero, mat);
             Part(root, PrimitiveType.Sphere, "Bulge_1", new Vector3(-0.16f, 0.44f, -0.12f), new Vector3(0.26f, 0.2f, 0.26f), Vector3.zero, mat);
 
+            root.transform.localScale = Vector3.one * 3.2f;
             return SavePrefab(root, $"{PrefabFolder}/Creature_CoralBrain.prefab");
+        }
+
+        /// <summary>
+        /// A single spawn that reads as a whole reef wall segment — several branch corals, a
+        /// boulder, and kelp grouped together — instead of one lonely piece. The reference art's
+        /// density comes from clumps like this repeating along the track, not from isolated
+        /// creatures spaced 20m apart.
+        /// </summary>
+        private static GameObject BuildReefClusterPrefab()
+        {
+            var root = CreatureRoot("Creature_ReefCluster", out var existing);
+            if (root == null) return existing;
+
+            var coral1 = Mat("Creature_Coral_Orange", new Color(1f, 0.35f, 0.25f), 0.3f);
+            var coral2 = Mat("Creature_Coral_Purple", new Color(0.75f, 0.3f, 0.9f), 0.3f);
+            var boulder = Mat("Creature_CoralBrain", new Color(0.75f, 0.35f, 0.7f), 0.25f);
+            var kelp = Mat("Creature_Seaweed", new Color(0.2f, 0.55f, 0.3f), 0.25f);
+
+            // Boulder anchor.
+            Part(root, PrimitiveType.Sphere, "Boulder", new Vector3(0f, 0.35f, 0f), new Vector3(0.7f, 0.42f, 0.7f), Vector3.zero, boulder);
+
+            // A few branch clusters at varied heights around the boulder.
+            Part(root, PrimitiveType.Cylinder, "Branch_0", new Vector3(-0.35f, 0.4f, 0.1f), new Vector3(0.1f, 0.45f, 0.1f), new Vector3(0f, 0f, 15f), coral1);
+            Part(root, PrimitiveType.Sphere, "Branch_0_Tip", new Vector3(-0.48f, 0.7f, 0.12f), new Vector3(0.16f, 0.16f, 0.16f), Vector3.zero, coral1);
+            Part(root, PrimitiveType.Cylinder, "Branch_1", new Vector3(0.32f, 0.5f, -0.15f), new Vector3(0.09f, 0.55f, 0.09f), new Vector3(0f, 0f, -10f), coral2);
+            Part(root, PrimitiveType.Sphere, "Branch_1_Tip", new Vector3(0.42f, 0.9f, -0.17f), new Vector3(0.14f, 0.14f, 0.14f), Vector3.zero, coral2);
+            Part(root, PrimitiveType.Cylinder, "Branch_2", new Vector3(0f, 0.55f, 0.35f), new Vector3(0.08f, 0.5f, 0.08f), new Vector3(6f, 0f, 4f), coral1);
+
+            // Kelp fronds trailing up from behind the boulder.
+            for (int i = 0; i < 3; i++)
+            {
+                float x = 0.1f + i * 0.16f;
+                float height = 1.6f + i * 0.3f;
+                Part(root, PrimitiveType.Cylinder, $"Kelp_{i}",
+                    new Vector3(x, height * 0.5f, -0.3f), new Vector3(0.05f, height * 0.5f, 0.05f), Vector3.zero, kelp);
+            }
+
+            root.transform.localScale = Vector3.one * 3.5f;
+            return SavePrefab(root, $"{PrefabFolder}/Creature_ReefCluster.prefab");
         }
 
         // ==================== Light shafts + fish school (EnvironmentVfxController features) ====================
@@ -659,9 +704,13 @@ namespace SurfAndSubmerge.Editor
         /// sky, a short dive could easily never roll a chest or an exit girdap at all). A later
         /// pass then pushed the atmosphere toward a dark, murky deep-sea look — but the intended
         /// mood (per reference art) is a bright, sunlit tropical lagoon, not an abyss, so the
-        /// fog/ambient/sun here now aim for vivid turquoise instead of gloom. Unlike the rest of
-        /// this file, these are deliberately force-applied on every run — they are balance/mood
-        /// values nobody has hand-tuned yet, not references to preserve.
+        /// fog/ambient/sun here now aim for vivid turquoise instead of gloom. A third pass found
+        /// the creatures really were spawning (confirmed in the Hierarchy) but were tiny,
+        /// isolated placeholder pieces that never read as a reef — this round scales them up and
+        /// adds a dense multi-piece cluster prefab so a single spawn reads as a reef wall
+        /// segment. Unlike the rest of this file, these are deliberately force-applied on every
+        /// run — they are balance/mood values nobody has hand-tuned yet, not references to
+        /// preserve.
         /// </summary>
         private static void TuneUnderwaterBalance()
         {
@@ -669,6 +718,14 @@ namespace SurfAndSubmerge.Editor
             Retune("creature_seaweed", minSide: 1.3f, maxSide: 3.2f, weight: 2.5f);
             Retune("creature_coral_tube", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
             Retune("creature_coral_brain", minSide: 1.6f, maxSide: 3.6f, weight: 1.6f);
+            Retune("creature_reef_cluster", minSide: 1.8f, maxSide: 3.8f, weight: 3.5f);
+
+            RetuneScale("Creature_Coral", 3f);
+            RetuneScale("Creature_Seaweed", 2.5f);
+            RetuneScale("Creature_CoralTube", 3f);
+            RetuneScale("Creature_CoralBrain", 3.2f);
+            RetuneScale("Creature_ReefCluster", 3.5f);
+            RetuneScale("Vfx_FishSchool", 1.8f); // bigger fish + a wider spread, both scale with the root
 
             var weather = AssetDatabase.LoadAssetAtPath<WeatherProfile>(DataRoot + "/Weather/Weather_Underwater.asset");
             if (weather != null)
@@ -730,6 +787,25 @@ namespace SurfAndSubmerge.Editor
 
             mat.color = color;
             EditorUtility.SetDirty(mat);
+        }
+
+        /// <summary>Forces a prefab's root scale — children keep their local transforms, so the whole thing grows together.</summary>
+        private static void RetuneScale(string prefabName, float scale)
+        {
+            string path = $"{PrefabFolder}/{prefabName}.prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null)
+                return;
+
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                root.transform.localScale = Vector3.one * scale;
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
         }
 
         // ==================== Shared plumbing (mirrors PlayableSceneSetup/ScenePolishSetup) ====================
