@@ -732,8 +732,8 @@ namespace SurfAndSubmerge.Editor
             {
                 weather.SunColor = new Color(0.6f, 0.9f, 0.95f);
                 weather.SunIntensity = 0.55f;
-                weather.AmbientColor = new Color(0.18f, 0.5f, 0.6f);
-                weather.FogColor = new Color(0.1f, 0.45f, 0.62f);
+                weather.AmbientColor = DepthColor;
+                weather.FogColor = DepthColor;
                 weather.FogDensity = 0.07f;
                 EditorUtility.SetDirty(weather);
             }
@@ -755,10 +755,13 @@ namespace SurfAndSubmerge.Editor
             if (camera != null)
             {
                 var camSo = new SerializedObject(camera);
-                camSo.FindProperty("_underwaterBackground").colorValue = new Color(0.08f, 0.42f, 0.6f);
+                camSo.FindProperty("_underwaterBackground").colorValue = DepthColor;
                 camSo.ApplyModifiedPropertiesWithoutUndo();
             }
         }
+
+        /// <summary>The requested depth tone (RGB 15,90,140) — shared by fog, ambient, and the camera background so they read as one wash instead of three slightly different blues.</summary>
+        private static readonly Color DepthColor = new(15f / 255f, 90f / 255f, 140f / 255f);
 
         private static void Retune(string creatureId, float minSide, float maxSide, float weight)
         {
