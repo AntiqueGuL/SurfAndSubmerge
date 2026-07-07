@@ -3,6 +3,8 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using SurfAndSubmerge.Core.Enums;
 using SurfAndSubmerge.Data.Ambient;
 using SurfAndSubmerge.Data.Collectibles;
@@ -60,6 +62,7 @@ namespace SurfAndSubmerge.Editor
             BuildTreasureChestPrefab();
             WireUnderwaterWeather();
             WireSeabed();
+            BuildBloom();
             TuneUnderwaterBalance();
 
             AssetDatabase.SaveAssets();
@@ -763,6 +766,67 @@ namespace SurfAndSubmerge.Editor
                 p.RainIntensity = 0f;
                 p.BlendDuration = 1.2f;
             });
+
+        // ==================== Bloom ====================
+
+        /// <summary>
+        /// A single global Volume with a Bloom override, driven at runtime by
+        /// <see cref="UnderwaterBloomController"/> to strengthen while diving. HDR stayed off
+        /// (mobile bandwidth), so the threshold is tuned low enough to still catch the additive
+        /// god-ray/caustic highlights in LDR instead of the true-overbright range HDR would allow.
+        /// </summary>
+        private static void BuildBloom()
+        {
+            var profile = Asset<VolumeProfile>(DataRoot + "/Vfx/BloomProfile.asset");
+            if (!profile.TryGet(out Bloom bloom))
+                bloom = profile.Add<Bloom>(false);
+
+            bloom.threshold.overrideState = true;
+            bloom.threshold.value = 0.9f;
+            bloom.intensity.overrideState = true;
+            bloom.intensity.value = 0f; // UnderwaterBloomController drives this live; starts at the surface value
+            bloom.scatter.overrideState = true;
+            bloom.scatter.value = 0.6f;
+            bloom.highQualityFiltering.overrideState = true;
+            bloom.highQualityFiltering.value = false; // mobile: skip the extra filtering pass
+            EditorUtility.SetDirty(bloom);
+            EditorUtility.SetDirty(profile);
+
+            var existingVolume = Object.FindFirstObjectByType<Volume>(FindObjectsInactive.Include);
+            var volumeGo = existingVolume != null ? existingVolume.gameObject : SceneRoot("UnderwaterBloomVolume");
+            var volume = existingVolume != null ? existingVolume : volumeGo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.weight = 1f;
+            if (volume.sharedProfile == null)
+                volume.sharedProfile = profile;
+
+            if (volumeGo.GetComponent<UnderwaterBloomController>() == null)
+                volumeGo.AddComponent<UnderwaterBloomController>();
+
+            EnableCameraPostProcessing();
+        }
+
+        private static void EnableCameraPostProcessing()
+        {
+            var camera = Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include);
+            if (camera == null)
+                return;
+
+            var additional = camera.GetUniversalAdditionalCameraData();
+            if (!additional.renderPostProcessing)
+            {
+                additional.renderPostProcessing = true;
+                EditorUtility.SetDirty(camera);
+            }
+        }
+
+        private static GameObject SceneRoot(string name)
+        {
+            foreach (var root in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+                if (root.name == name)
+                    return root;
+            return new GameObject(name);
+        }
 
         // ==================== Sea floor ====================
 
