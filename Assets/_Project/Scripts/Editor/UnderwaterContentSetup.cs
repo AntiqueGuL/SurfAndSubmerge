@@ -284,19 +284,16 @@ namespace SurfAndSubmerge.Editor
             if (existing != null)
                 return existing;
 
-            string matPath = VfxFolder + "/VfxLightShaft.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-            if (mat == null)
-            {
-                // Sprites/Default is double-sided, so the beams read from either side of the track.
-                mat = new Material(Shader.Find("Sprites/Default")) { mainTexture = LightShaftTexture() };
-                AssetDatabase.CreateAsset(mat, matPath);
-            }
+            var mat = AdditiveMaterial(VfxFolder + "/VfxLightShaft.mat", LightShaftTexture());
 
             var root = new GameObject("Vfx_LightShafts");
-            Beam(root.transform, "Beam_A", new Vector3(-2.5f, 6f, 4f), new Vector3(2.2f, 12f, 1f), -12f, mat);
-            Beam(root.transform, "Beam_B", new Vector3(1.8f, 6f, 10f), new Vector3(1.6f, 10f, 1f), 8f, mat);
-            Beam(root.transform, "Beam_C", new Vector3(0.2f, 6f, 16f), new Vector3(2.6f, 14f, 1f), -4f, mat);
+            int count = Random.Range(4, 6);
+            for (int i = 0; i < count; i++)
+            {
+                var localPos = new Vector3(Random.Range(-2.8f, 2.8f), 6f, 3f + i * 4f + Random.Range(-1.5f, 1.5f));
+                var localScale = new Vector3(Random.Range(1.4f, 2.6f), Random.Range(9f, 15f), 1f);
+                Beam(root.transform, $"Beam_{i}", localPos, localScale, Random.Range(-16f, 16f), mat);
+            }
 
             return SavePrefab(root, path);
         }
@@ -309,8 +306,52 @@ namespace SurfAndSubmerge.Editor
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localScale = localScale;
-            go.transform.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
+            // Cull Off on the material means facing direction no longer matters, so a random
+            // yaw is safe and breaks up the "identical beams" look.
+            go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), tiltZ);
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+
+            var scroll = go.AddComponent<ScrollingQuad>();
+            var so = new SerializedObject(scroll);
+            so.FindProperty("_speed").vector2Value = new Vector2(0f, Random.Range(0.03f, 0.08f));
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// A URP-Unlit material configured for additive, double-sided, unshadowed glow — the
+        /// mobile-cheap stand-in for volumetric light/caustics used throughout this file. Reused
+        /// by both the light shafts and the seabed caustics so there is one place that knows how
+        /// to make a quad "glow" instead of just alpha-blend.
+        /// </summary>
+        private static Material AdditiveMaterial(string path, Texture2D texture)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader)
+            {
+                // Upgrades an older placeholder (e.g. the original Sprites/Default) in place —
+                // otherwise the properties below would silently no-op on a shader that doesn't have them.
+                mat.shader = shader;
+            }
+
+            if (mat.HasProperty("_BaseMap"))
+                mat.SetTexture("_BaseMap", texture);
+            mat.SetFloat("_Surface", 1f); // Transparent
+            mat.SetFloat("_Blend", 1f);   // Additive preset, for the Inspector's own dropdown
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+            mat.SetInt("_ZWrite", 0);
+            mat.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         /// <summary>Soft vertical band, bright near the top (the surface) fading out toward the depths.</summary>
@@ -726,6 +767,7 @@ namespace SurfAndSubmerge.Editor
             RetuneScale("Creature_CoralBrain", 3.2f);
             RetuneScale("Creature_ReefCluster", 3.5f);
             RetuneScale("Vfx_FishSchool", 1.8f); // bigger fish + a wider spread, both scale with the root
+            RetuneLightShafts();
 
             var weather = AssetDatabase.LoadAssetAtPath<WeatherProfile>(DataRoot + "/Weather/Weather_Underwater.asset");
             if (weather != null)
@@ -804,6 +846,49 @@ namespace SurfAndSubmerge.Editor
             {
                 root.transform.localScale = Vector3.one * scale;
                 PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
+        /// Upgrades an already-built Vfx_LightShafts prefab in place: forces the shared material
+        /// to the additive shader (BuildLightShafts's own upgrade path never runs once the
+        /// prefab already exists) and adds the scroll component + a fresh random tilt/scale to
+        /// any beam that doesn't have one yet, so pre-existing installs catch up to a fresh one.
+        /// </summary>
+        private static void RetuneLightShafts()
+        {
+            string texPath = VfxFolder + "/LightShaft.png";
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            AdditiveMaterial(VfxFolder + "/VfxLightShaft.mat", texture);
+
+            string prefabPath = VfxFolder + "/Vfx_LightShafts.prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null)
+                return;
+
+            var root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                bool changed = false;
+                foreach (Transform beam in root.transform)
+                {
+                    if (beam.GetComponent<ScrollingQuad>() != null)
+                        continue;
+
+                    var scroll = beam.gameObject.AddComponent<ScrollingQuad>();
+                    var so = new SerializedObject(scroll);
+                    so.FindProperty("_speed").vector2Value = new Vector2(0f, Random.Range(0.03f, 0.08f));
+                    so.ApplyModifiedPropertiesWithoutUndo();
+
+                    beam.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), beam.localRotation.eulerAngles.z);
+                    changed = true;
+                }
+
+                if (changed)
+                    PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally
             {
