@@ -11,6 +11,7 @@ using SurfAndSubmerge.Data.Treasure;
 using SurfAndSubmerge.Data.Weather;
 using SurfAndSubmerge.Gameplay.Ambient;
 using SurfAndSubmerge.Gameplay.Bonus;
+using SurfAndSubmerge.Gameplay.Cameras;
 using SurfAndSubmerge.Gameplay.Obstacles;
 using SurfAndSubmerge.Gameplay.Track;
 using SurfAndSubmerge.Gameplay.Treasure;
@@ -89,9 +90,13 @@ namespace SurfAndSubmerge.Editor
                 BuildCoralPrefab, speed: 0f, jitter: 0f, bobAmp: 0.03f, bobFreq: 0.15f, sway: 3f, swayFreq: 0.2f);
             var seaweed = Creature("creature_seaweed", "Yosun", AmbientZone.Underwater, 1f, 2f, 6.5f, -4.4f, -4.3f,
                 BuildSeaweedPrefab, speed: 0f, jitter: 0f, bobAmp: 0.05f, bobFreq: 0.3f, sway: 12f, swayFreq: 0.5f);
+            var tubeCoral = Creature("creature_coral_tube", "Boru Mercanı", AmbientZone.Underwater, 1f, 2.2f, 6.5f, -4.4f, -4.2f,
+                BuildCoralTubePrefab, speed: 0f, jitter: 0f, bobAmp: 0.02f, bobFreq: 0.1f, sway: 1.5f, swayFreq: 0.15f);
+            var brainCoral = Creature("creature_coral_brain", "Beyin Mercanı", AmbientZone.Underwater, 1f, 2.8f, 7.5f, -4.45f, -4.3f,
+                BuildCoralBrainPrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 0f, swayFreq: 0.1f);
 
             var db = Asset<AmbientCreatureDatabase>(DataRoot + "/Ambient/AmbientCreatureDatabase.asset");
-            AppendMissingToArray(db, "_creatures", new Object[] { coral, seaweed });
+            AppendMissingToArray(db, "_creatures", new Object[] { coral, seaweed, tubeCoral, brainCoral });
             EditorUtility.SetDirty(db);
         }
 
@@ -186,6 +191,43 @@ namespace SurfAndSubmerge.Editor
             }
 
             return SavePrefab(root, $"{PrefabFolder}/Creature_Seaweed.prefab");
+        }
+
+        /// <summary>Cluster of vertical pipes with a dark opening on top — the reef's "organ pipe" coral.</summary>
+        private static GameObject BuildCoralTubePrefab()
+        {
+            var root = CreatureRoot("Creature_CoralTube", out var existing);
+            if (root == null) return existing;
+
+            var pink = Mat("Creature_CoralTube_Pink", new Color(1f, 0.45f, 0.55f), 0.35f);
+            var dark = Mat("Creature_CoralTube_Opening", new Color(0.15f, 0.05f, 0.08f), 0.1f);
+
+            var offsets = new[] { (-0.16f, 0.5f), (-0.02f, 0.65f), (0.14f, 0.42f), (0.28f, 0.58f) };
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                var (x, height) = offsets[i];
+                Part(root, PrimitiveType.Cylinder, $"Tube_{i}",
+                    new Vector3(x, height * 0.5f, 0f), new Vector3(0.1f, height * 0.5f, 0.1f), Vector3.zero, pink);
+                Part(root, PrimitiveType.Sphere, $"Opening_{i}",
+                    new Vector3(x, height, 0f), new Vector3(0.09f, 0.03f, 0.09f), Vector3.zero, dark);
+            }
+
+            return SavePrefab(root, $"{PrefabFolder}/Creature_CoralTube.prefab");
+        }
+
+        /// <summary>A big lumpy dome standing in for brain coral's maze-like folds — the reef's boulder coral.</summary>
+        private static GameObject BuildCoralBrainPrefab()
+        {
+            var root = CreatureRoot("Creature_CoralBrain", out var existing);
+            if (root == null) return existing;
+
+            var mat = Mat("Creature_CoralBrain", new Color(0.75f, 0.35f, 0.7f), 0.25f);
+
+            Part(root, PrimitiveType.Sphere, "Dome", new Vector3(0f, 0.32f, 0f), new Vector3(0.65f, 0.4f, 0.65f), Vector3.zero, mat);
+            Part(root, PrimitiveType.Sphere, "Bulge_0", new Vector3(0.18f, 0.48f, 0.1f), new Vector3(0.3f, 0.22f, 0.3f), Vector3.zero, mat);
+            Part(root, PrimitiveType.Sphere, "Bulge_1", new Vector3(-0.16f, 0.44f, -0.12f), new Vector3(0.26f, 0.2f, 0.26f), Vector3.zero, mat);
+
+            return SavePrefab(root, $"{PrefabFolder}/Creature_CoralBrain.prefab");
         }
 
         // ==================== Light shafts + fish school (EnvironmentVfxController features) ====================
@@ -609,21 +651,28 @@ namespace SurfAndSubmerge.Editor
         /// <summary>
         /// First-pass placement/atmosphere numbers turned out too sparse and too subtle in an
         /// actual playtest (coral/seaweed read as distant horizon dots, fog barely tinted the
-        /// sky, a short dive could easily never roll a chest or an exit girdap at all). Unlike
-        /// the rest of this file, these are deliberately force-applied on every run — they are
-        /// balance values nobody has hand-tuned yet, not references to preserve.
+        /// sky, a short dive could easily never roll a chest or an exit girdap at all). A later
+        /// pass then pushed the atmosphere toward a dark, murky deep-sea look — but the intended
+        /// mood (per reference art) is a bright, sunlit tropical lagoon, not an abyss, so the
+        /// fog/ambient/sun here now aim for vivid turquoise instead of gloom. Unlike the rest of
+        /// this file, these are deliberately force-applied on every run — they are balance/mood
+        /// values nobody has hand-tuned yet, not references to preserve.
         /// </summary>
         private static void TuneUnderwaterBalance()
         {
             Retune("creature_coral", minSide: 1.5f, maxSide: 3.5f, weight: 2.5f);
             Retune("creature_seaweed", minSide: 1.3f, maxSide: 3.2f, weight: 2.5f);
+            Retune("creature_coral_tube", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
+            Retune("creature_coral_brain", minSide: 1.6f, maxSide: 3.6f, weight: 1.6f);
 
             var weather = AssetDatabase.LoadAssetAtPath<WeatherProfile>(DataRoot + "/Weather/Weather_Underwater.asset");
             if (weather != null)
             {
-                weather.FogDensity = 0.14f;
-                weather.AmbientColor = new Color(0.03f, 0.18f, 0.22f);
-                weather.SunIntensity = 0.25f;
+                weather.SunColor = new Color(0.6f, 0.9f, 0.95f);
+                weather.SunIntensity = 0.55f;
+                weather.AmbientColor = new Color(0.18f, 0.5f, 0.6f);
+                weather.FogColor = new Color(0.1f, 0.45f, 0.62f);
+                weather.FogDensity = 0.07f;
                 EditorUtility.SetDirty(weather);
             }
 
@@ -634,6 +683,18 @@ namespace SurfAndSubmerge.Editor
                 so.FindProperty("_exitWhirlpoolChance").floatValue = 0.09f;
                 so.FindProperty("_underwaterChestChance").floatValue = 0.07f;
                 so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            RetuneFishSchoolColors();
+            RetuneColor("Creature_Coral_Orange", new Color(1f, 0.35f, 0.25f));
+            RetuneColor("Creature_Coral_Purple", new Color(0.75f, 0.3f, 0.9f));
+
+            var camera = Object.FindFirstObjectByType<CameraDirector>(FindObjectsInactive.Include);
+            if (camera != null)
+            {
+                var camSo = new SerializedObject(camera);
+                camSo.FindProperty("_underwaterBackground").colorValue = new Color(0.08f, 0.42f, 0.6f);
+                camSo.ApplyModifiedPropertiesWithoutUndo();
             }
         }
 
@@ -647,6 +708,23 @@ namespace SurfAndSubmerge.Editor
             def.MaxSideOffset = maxSide;
             def.SpawnWeight = weight;
             EditorUtility.SetDirty(def);
+        }
+
+        /// <summary>Blue/yellow tang palette instead of the original orange — reads as a real reef school.</summary>
+        private static void RetuneFishSchoolColors()
+        {
+            RetuneColor("Creature_ReefFish", new Color(0.15f, 0.35f, 0.75f));
+            RetuneColor("Creature_ReefFish_Fin", new Color(1f, 0.85f, 0.15f));
+        }
+
+        private static void RetuneColor(string materialName, Color color)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/{materialName}.mat");
+            if (mat == null)
+                return;
+
+            mat.color = color;
+            EditorUtility.SetDirty(mat);
         }
 
         // ==================== Shared plumbing (mirrors PlayableSceneSetup/ScenePolishSetup) ====================

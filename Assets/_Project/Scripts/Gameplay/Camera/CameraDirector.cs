@@ -38,8 +38,8 @@ namespace SurfAndSubmerge.Gameplay.Cameras
         [SerializeField, Min(0.01f)] private float _swayFrequency = 0.35f;
 
         [Header("Underwater background")]
-        [Tooltip("Solid background swapped in for the skybox while diving — sells the murky depth the fog alone can't.")]
-        [SerializeField] private Color _underwaterBackground = new(0.02f, 0.15f, 0.2f);
+        [Tooltip("Solid background swapped in for the skybox while diving — a sunlit turquoise lagoon, not an abyss.")]
+        [SerializeField] private Color _underwaterBackground = new(0.08f, 0.42f, 0.6f);
 
         [Header("FOV smoothing")]
         [SerializeField, Min(0.01f)] private float _fovDamping = 0.12f;
