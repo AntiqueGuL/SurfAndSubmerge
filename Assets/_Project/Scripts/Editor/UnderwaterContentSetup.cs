@@ -329,7 +329,7 @@ namespace SurfAndSubmerge.Editor
         /// </summary>
         private static Material AdditiveMaterial(string path, Texture2D texture)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
             {
@@ -345,17 +345,52 @@ namespace SurfAndSubmerge.Editor
 
             if (mat.HasProperty("_BaseMap"))
                 mat.SetTexture("_BaseMap", texture);
+            if (mat.HasProperty("_BaseColor"))
+                mat.SetColor("_BaseColor", Color.white); // some templates default this to black
             mat.SetFloat("_Surface", 1f); // Transparent
-            mat.SetFloat("_Blend", 1f);   // Additive preset, for the Inspector's own dropdown
+            // URP Lit/Unlit's own enum: 0 Alpha, 1 Premultiply, 2 Additive, 3 Multiply. The
+            // original bug used 1 (Premultiply) by mistake, which resolves to a OneMinusSrcColor
+            // dest blend — dark when fed a non-premultiplied white texture. Don't also hand-set
+            // _SrcBlend/_DstBlend: URP's ShaderGUI recomputes them from _Surface/_Blend on every
+            // save/reimport regardless, so setting them here just fights that (verified below,
+            // not assumed).
+            mat.SetFloat("_Blend", 2f);
             mat.SetOverrideTag("RenderType", "Transparent");
-            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
-            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
             mat.SetInt("_ZWrite", 0);
             mat.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+
+            VerifyAdditiveBlend(mat);
             return mat;
+        }
+
+        /// <summary>
+        /// Reads the properties back from the saved asset instead of trusting what was just set.
+        /// URP's own Lit/Unlit ShaderGUI recomputes SrcBlend/DstBlend from _Surface + _Blend on
+        /// save/reimport — the original bug was using _Blend=1 (Premultiply, not Additive as
+        /// assumed), which resolves to a OneMinusSrcColor dest blend that goes dark when fed a
+        /// raw (non-premultiplied) white texture. _Blend=2 correctly resolves to an
+        /// alpha-scaled additive (Src=SrcAlpha, Dst=One) or plain (Src=One, Dst=One) — both are
+        /// valid, so this only asserts the one invariant that actually matters (DstBlend == One,
+        /// meaning the pass accumulates onto the framebuffer instead of replacing it) rather than
+        /// fighting whichever variant the ShaderGUI computed.
+        /// </summary>
+        private static void VerifyAdditiveBlend(Material mat)
+        {
+            int src = mat.GetInt("_SrcBlend");
+            int dst = mat.GetInt("_DstBlend");
+            int cull = mat.GetInt("_Cull");
+            bool additive = dst == (int)UnityEngine.Rendering.BlendMode.One;
+            bool cullOff = cull == (int)UnityEngine.Rendering.CullMode.Off;
+
+            if (additive && cullOff)
+                Debug.Log($"[UnderwaterContentSetup] {mat.name}: additive confirmed (Src={src}, Dst=One) + Cull Off.");
+            else
+                Debug.LogWarning($"[UnderwaterContentSetup] {mat.name}: NOT additive after save " +
+                                  $"(Src={src}, Dst={dst}, Cull={cull}) — check _Surface/_Blend on this shader.");
         }
 
         /// <summary>Soft vertical band, bright near the top (the surface) fading out toward the depths.</summary>
@@ -447,7 +482,10 @@ namespace SurfAndSubmerge.Editor
                 go.name = name;
                 Object.DestroyImmediate(go.GetComponent<Collider>());
                 go.transform.SetParent(parent, false);
-                go.transform.localPosition = new Vector3(0f, 0.02f, 10f); // just above the seabed, no z-fight
+                // The seabed's own wave amplitude while diving is up to ~0.03 (WaterSurface's
+                // _seabedAmplitudeScale), so sitting at 0.02 risked poking through the crests —
+                // clear it with margin instead.
+                go.transform.localPosition = new Vector3(0f, 0.08f, 10f);
                 go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // flat, facing up
                 go.transform.localScale = new Vector3(16f, 30f, 1f);
                 go.GetComponent<MeshRenderer>().sharedMaterial = mat;
@@ -804,6 +842,8 @@ namespace SurfAndSubmerge.Editor
                 volumeGo.AddComponent<UnderwaterBloomController>();
 
             EnableCameraPostProcessing();
+            EnsurePostProcessData();
+            VerifyBloomCoverage(volume);
         }
 
         private static void EnableCameraPostProcessing()
@@ -817,6 +857,61 @@ namespace SurfAndSubmerge.Editor
             {
                 additional.renderPostProcessing = true;
                 EditorUtility.SetDirty(camera);
+            }
+        }
+
+        /// <summary>
+        /// Without this, post-processing (Bloom included) never renders no matter how correct
+        /// the Volume/Camera setup is — confirmed by reading URP_Renderer.asset directly and
+        /// finding postProcessData empty. RenderPipelineSetup built the renderer but never filled
+        /// this field.
+        /// </summary>
+        private static void EnsurePostProcessData()
+        {
+            const string rendererPath = "Assets/_Project/Settings/URP_Renderer.asset";
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+            if (renderer == null)
+            {
+                Debug.LogWarning("[UnderwaterContentSetup] URP_Renderer.asset not found — run Render Pipeline setup first.");
+                return;
+            }
+
+            if (renderer.postProcessData != null)
+                return; // already assigned — don't clobber a deliberate choice
+
+            var guids = AssetDatabase.FindAssets("t:PostProcessData");
+            if (guids.Length == 0)
+            {
+                Debug.LogWarning("[UnderwaterContentSetup] No PostProcessData asset found in the project or packages — " +
+                                 "Bloom (and all post-processing) cannot render without one.");
+                return;
+            }
+
+            var data = AssetDatabase.LoadAssetAtPath<PostProcessData>(AssetDatabase.GUIDToAssetPath(guids[0]));
+            renderer.postProcessData = data;
+            EditorUtility.SetDirty(renderer);
+            Debug.Log($"[UnderwaterContentSetup] Assigned {AssetDatabase.GetAssetPath(data)} to URP_Renderer.postProcessData " +
+                      "— it was empty, which silently disables all post-processing regardless of Volume/Camera settings.");
+        }
+
+        /// <summary>Confirms Is Global is on and the camera's volume layer mask actually includes this Volume's layer — not assumed.</summary>
+        private static void VerifyBloomCoverage(Volume volume)
+        {
+            var camera = Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include);
+            var additionalData = camera != null ? camera.GetUniversalAdditionalCameraData() : null;
+            bool layerMatches = additionalData != null
+                && (additionalData.volumeLayerMask.value & (1 << volume.gameObject.layer)) != 0;
+
+            if (volume.isGlobal && layerMatches)
+            {
+                Debug.Log($"[UnderwaterContentSetup] Bloom Volume verified: Is Global on, camera's volume layer mask " +
+                          $"includes layer '{LayerMask.LayerToName(volume.gameObject.layer)}'.");
+            }
+            else
+            {
+                Debug.LogWarning($"[UnderwaterContentSetup] Bloom Volume coverage problem — IsGlobal={volume.isGlobal}, " +
+                                  $"layerMatches={layerMatches} (volume layer={volume.gameObject.layer}, " +
+                                  $"camera volumeLayerMask={(additionalData != null ? additionalData.volumeLayerMask.value : -1)}).");
             }
         }
 
@@ -927,6 +1022,7 @@ namespace SurfAndSubmerge.Editor
             RetuneScale("Creature_ReefCluster", 3.5f);
             RetuneScale("Vfx_FishSchool", 1.8f); // bigger fish + a wider spread, both scale with the root
             RetuneLightShafts();
+            RetuneCaustics();
 
             var weather = AssetDatabase.LoadAssetAtPath<WeatherProfile>(DataRoot + "/Weather/Weather_Underwater.asset");
             if (weather != null)
@@ -1043,6 +1139,44 @@ namespace SurfAndSubmerge.Editor
                     so.ApplyModifiedPropertiesWithoutUndo();
 
                     beam.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), beam.localRotation.eulerAngles.z);
+                    changed = true;
+                }
+
+                if (changed)
+                    PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
+        /// Same idea as <see cref="RetuneLightShafts"/> — BuildCausticsPrefab's own upgrade path
+        /// never runs once Vfx_Caustics.prefab already exists, so a pre-existing install would
+        /// otherwise keep the broken material and the too-low (z-fighting-prone) layer height forever.
+        /// </summary>
+        private static void RetuneCaustics()
+        {
+            string texture = VfxFolder + "/Caustic.png";
+            AdditiveMaterial(VfxFolder + "/VfxCaustic.mat", AssetDatabase.LoadAssetAtPath<Texture2D>(texture));
+
+            string prefabPath = VfxFolder + "/Vfx_Caustics.prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null)
+                return;
+
+            var root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                bool changed = false;
+                foreach (Transform layer in root.transform)
+                {
+                    if (Mathf.Approximately(layer.localPosition.y, 0.08f))
+                        continue;
+
+                    var p = layer.localPosition;
+                    p.y = 0.08f;
+                    layer.localPosition = p;
                     changed = true;
                 }
 
