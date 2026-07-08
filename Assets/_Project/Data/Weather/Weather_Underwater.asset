@@ -18,7 +18,7 @@ MonoBehaviour:
   SunEuler: {x: 70, y: -30, z: 0}
   AmbientColor: {r: 0.05882353, g: 0.3529412, b: 0.54901963, a: 1}
   FogEnabled: 1
-  FogColor: {r: 0.05882353, g: 0.3529412, b: 0.54901963, a: 1}
-  FogDensity: 0.07
+  FogColor: {r: 0.04313726, g: 0.23921569, b: 0.34901962, a: 1}
+  FogDensity: 0.05
   RainIntensity: 0
   BlendDuration: 1.2
