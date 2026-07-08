@@ -150,9 +150,14 @@ namespace SurfAndSubmerge.Gameplay.Player
 
         // ----- Per-frame motion -----
 
+        // Caps the simulated step so a hitch (scene load, GC) can't turn into a one-frame
+        // teleport through/into whatever is immediately ahead — worst case the run just
+        // renders one slow-motion-ish frame instead.
+        private const float MaxDeltaTime = 1f / 30f;
+
         private void Update()
         {
-            float dt = Time.deltaTime;
+            float dt = Mathf.Min(Time.deltaTime, MaxDeltaTime);
 
             _forwardSpeed = Mathf.Min(_config.MaxSpeed, _forwardSpeed + _config.Acceleration * dt);
             TickSlide(dt);
