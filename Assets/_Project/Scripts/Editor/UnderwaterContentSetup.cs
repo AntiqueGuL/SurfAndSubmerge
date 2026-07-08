@@ -100,9 +100,14 @@ namespace SurfAndSubmerge.Editor
                 BuildCoralBrainPrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 0f, swayFreq: 0.1f);
             var reefCluster = Creature("creature_reef_cluster", "Resif Kümesi", AmbientZone.Underwater, 3.5f, 1.8f, 3.8f, -4.5f, -4.3f,
                 BuildReefClusterPrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 2f, swayFreq: 0.15f);
+            var anemone = Creature("creature_sea_anemone", "Deniz Şakayığı", AmbientZone.Underwater, 2f, 1.4f, 3.4f, -4.5f, -4.3f,
+                BuildSeaAnemonePrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 10f, swayFreq: 0.7f);
+            var colorfulKelp = Creature("creature_colorful_kelp", "Renkli Yosun", AmbientZone.Underwater, 1.8f, 1.4f, 3.3f, -4.4f, -4.3f,
+                BuildColorfulKelpPrefab, speed: 0f, jitter: 0f, bobAmp: 0.05f, bobFreq: 0.3f, sway: 14f, swayFreq: 0.55f);
 
             var db = Asset<AmbientCreatureDatabase>(DataRoot + "/Ambient/AmbientCreatureDatabase.asset");
-            AppendMissingToArray(db, "_creatures", new Object[] { coral, seaweed, tubeCoral, brainCoral, reefCluster });
+            AppendMissingToArray(db, "_creatures",
+                new Object[] { coral, seaweed, tubeCoral, brainCoral, reefCluster, anemone, colorfulKelp });
             EditorUtility.SetDirty(db);
         }
 
@@ -277,6 +282,59 @@ namespace SurfAndSubmerge.Editor
 
             root.transform.localScale = Vector3.one * 3.5f;
             return SavePrefab(root, $"{PrefabFolder}/Creature_ReefCluster.prefab");
+        }
+
+        /// <summary>A fan of tapered fronds radiating from a low base — the reef's anemone clump.</summary>
+        private static GameObject BuildSeaAnemonePrefab()
+        {
+            var root = CreatureRoot("Creature_SeaAnemone", out var existing);
+            if (root == null) return existing;
+
+            var body = Mat("Creature_SeaAnemone", new Color(0.95f, 0.2f, 0.5f), 0.4f);
+            var tip = Mat("Creature_SeaAnemone_Tip", new Color(1f, 0.75f, 0.85f), 0.5f);
+
+            Part(root, PrimitiveType.Sphere, "Base", new Vector3(0f, 0.08f, 0f), new Vector3(0.5f, 0.16f, 0.5f), Vector3.zero, body);
+
+            const int frondCount = 9;
+            for (int i = 0; i < frondCount; i++)
+            {
+                float angle = i * (360f / frondCount) + Random.Range(-8f, 8f);
+                float tilt = Random.Range(18f, 32f);
+                float height = Random.Range(0.55f, 0.85f);
+                var euler = new Vector3(tilt, angle, 0f);
+                var rot = Quaternion.Euler(euler);
+
+                Part(root, PrimitiveType.Cylinder, $"Frond_{i}", rot * new Vector3(0f, height * 0.5f, 0f),
+                    new Vector3(0.045f, height * 0.5f, 0.045f), euler, body);
+                Part(root, PrimitiveType.Sphere, $"Frond_{i}_Tip", rot * new Vector3(0f, height, 0f),
+                    new Vector3(0.07f, 0.07f, 0.07f), Vector3.zero, tip);
+            }
+
+            root.transform.localScale = Vector3.one * 2.2f;
+            return SavePrefab(root, $"{PrefabFolder}/Creature_SeaAnemone.prefab");
+        }
+
+        /// <summary>A vivid magenta/pink kelp variant — color contrast against the green seaweed so the "sea plants" read as more than one shade of green.</summary>
+        private static GameObject BuildColorfulKelpPrefab()
+        {
+            var root = CreatureRoot("Creature_ColorfulKelp", out var existing);
+            if (root == null) return existing;
+
+            var stem = Mat("Creature_ColorfulKelp_Stem", new Color(0.55f, 0.15f, 0.7f), 0.3f);
+            var tip = Mat("Creature_ColorfulKelp_Tip", new Color(1f, 0.35f, 0.75f), 0.4f);
+
+            for (int i = 0; i < 5; i++)
+            {
+                float x = (i - 2f) * 0.15f;
+                float height = 1.1f + (i % 3) * 0.3f;
+                Part(root, PrimitiveType.Cylinder, $"Blade_{i}",
+                    new Vector3(x, height * 0.5f, 0f), new Vector3(0.045f, height * 0.5f, 0.045f), Vector3.zero, stem);
+                Part(root, PrimitiveType.Sphere, $"Blade_{i}_Tip", new Vector3(x, height, 0f),
+                    new Vector3(0.09f, 0.09f, 0.09f), Vector3.zero, tip);
+            }
+
+            root.transform.localScale = Vector3.one * 2.6f;
+            return SavePrefab(root, $"{PrefabFolder}/Creature_ColorfulKelp.prefab");
         }
 
         // ==================== Light shafts + fish school (EnvironmentVfxController features) ====================
@@ -1024,26 +1082,41 @@ namespace SurfAndSubmerge.Editor
             Retune("creature_coral_tube", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
             Retune("creature_coral_brain", minSide: 1.6f, maxSide: 3.6f, weight: 1.6f);
             Retune("creature_reef_cluster", minSide: 1.8f, maxSide: 3.8f, weight: 3.5f);
+            Retune("creature_sea_anemone", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
+            Retune("creature_colorful_kelp", minSide: 1.4f, maxSide: 3.3f, weight: 1.8f);
 
             RetuneScale("Creature_Coral", 3f);
             RetuneScale("Creature_Seaweed", 2.5f);
             RetuneScale("Creature_CoralTube", 3f);
             RetuneScale("Creature_CoralBrain", 3.2f);
             RetuneScale("Creature_ReefCluster", 3.5f);
+            RetuneScale("Creature_SeaAnemone", 2.2f);
+            RetuneScale("Creature_ColorfulKelp", 2.6f);
             RetuneScale("Vfx_FishSchool", 1.8f); // bigger fish + a wider spread, both scale with the root
             RetuneLightShafts();
             RetuneCaustics();
 
-            var weather = AssetDatabase.LoadAssetAtPath<WeatherProfile>(DataRoot + "/Weather/Weather_Underwater.asset");
-            if (weather != null)
+            // The individual creature weights/offsets above were already tuned in an earlier
+            // pass, but AmbientLifeSpawner's own underwater cadence was still at its untouched
+            // code defaults — that mismatch, not the per-creature values, is why the reef reads
+            // as sparse dots instead of a continuous wall. Underwater-only knobs (see
+            // AmbientLifeSpawner's own _underwaterMaxAlive/_underwaterSpawnInterval fields) so
+            // this can't also crank up gull/whale density during normal surface running.
+            // Force-applied like the rest of this method.
+            var lifeSpawner = Object.FindFirstObjectByType<AmbientLifeSpawner>(FindObjectsInactive.Include);
+            if (lifeSpawner != null)
             {
-                weather.SunColor = new Color(0.6f, 0.9f, 0.95f);
-                weather.SunIntensity = 0.55f;
-                weather.AmbientColor = DepthColor;
-                weather.FogColor = DepthColor;
-                weather.FogDensity = 0.07f;
-                EditorUtility.SetDirty(weather);
+                var lifeSo = new SerializedObject(lifeSpawner);
+                lifeSo.FindProperty("_underwaterMaxAlive").intValue = 22;
+                lifeSo.FindProperty("_underwaterSpawnInterval").floatValue = 9f;
+                lifeSo.ApplyModifiedPropertiesWithoutUndo();
             }
+
+            // Sun/ambient/fog/camera-background used to be force-applied here too, but fog is
+            // now a hand-tuned, standalone step (Weather_Underwater.asset's FogColor/FogDensity)
+            // — re-adding that block would silently overwrite it back to the old DepthColor on
+            // every Setup run. Leave the weather profile and camera background alone until
+            // they're explicitly back in scope.
 
             var spawner = Object.FindFirstObjectByType<TrackSpawner>(FindObjectsInactive.Include);
             if (spawner != null)
@@ -1058,17 +1131,9 @@ namespace SurfAndSubmerge.Editor
             RetuneColor("Creature_Coral_Orange", new Color(1f, 0.35f, 0.25f));
             RetuneColor("Creature_Coral_Purple", new Color(0.75f, 0.3f, 0.9f));
 
-            var camera = Object.FindFirstObjectByType<CameraDirector>(FindObjectsInactive.Include);
-            if (camera != null)
-            {
-                var camSo = new SerializedObject(camera);
-                camSo.FindProperty("_underwaterBackground").colorValue = DepthColor;
-                camSo.ApplyModifiedPropertiesWithoutUndo();
-            }
+            // Camera underwater background sync removed along with the fog/ambient block above
+            // — not in scope for this pass, and it shared the same now-stale DepthColor.
         }
-
-        /// <summary>The requested depth tone (RGB 15,90,140) — shared by fog, ambient, and the camera background so they read as one wash instead of three slightly different blues.</summary>
-        private static readonly Color DepthColor = new(15f / 255f, 90f / 255f, 140f / 255f);
 
         private static void Retune(string creatureId, float minSide, float maxSide, float weight)
         {

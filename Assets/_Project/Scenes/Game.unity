@@ -8437,6 +8437,8 @@ MonoBehaviour:
   _despawnBehind: 30
   _maxAlive: 8
   _headingJitter: 20
+  _underwaterSpawnInterval: 9
+  _underwaterMaxAlive: 22
 --- !u!4 &1458881000
 Transform:
   m_ObjectHideFlags: 0

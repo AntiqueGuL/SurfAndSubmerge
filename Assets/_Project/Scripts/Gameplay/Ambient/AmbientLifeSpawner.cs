@@ -26,15 +26,21 @@ namespace SurfAndSubmerge.Gameplay.Ambient
         [SerializeField] private float _waterY;
 
         [Header("Spawning (world units)")]
-        [Tooltip("Meters of player progress between spawn rolls.")]
+        [Tooltip("Meters of player progress between spawn rolls, on the surface.")]
         [SerializeField, Min(1f)] private float _spawnInterval = 20f;
         [SerializeField, Range(0f, 1f)] private float _spawnChance = 0.75f;
         [SerializeField, Min(1f)] private float _spawnAhead = 80f;
         [SerializeField, Min(1f)] private float _despawnBehind = 30f;
-        [Tooltip("Cap on live creatures, to keep mobile draw calls in check.")]
+        [Tooltip("Cap on live creatures on the surface, to keep mobile draw calls in check.")]
         [SerializeField, Min(1)] private int _maxAlive = 8;
         [Tooltip("Random yaw around the run direction for each creature's heading.")]
         [SerializeField, Range(0f, 90f)] private float _headingJitter = 20f;
+
+        [Header("Underwater density (own knobs — a reef wall needs to be far denser than gulls/whales)")]
+        [Tooltip("Meters of player progress between spawn rolls while diving.")]
+        [SerializeField, Min(1f)] private float _underwaterSpawnInterval = 9f;
+        [Tooltip("Cap on live creatures while diving.")]
+        [SerializeField, Min(1)] private int _underwaterMaxAlive = 22;
 
         private IPoolManager _pool;
         private IBonusMode _bonus;
@@ -85,11 +91,14 @@ namespace SurfAndSubmerge.Gameplay.Ambient
             if (_player == null || _pool == null)
                 return;
 
+            bool diving = _bonus != null && _bonus.IsActive;
+            float interval = diving ? _underwaterSpawnInterval : _spawnInterval;
+
             float z = _player.position.z;
             while (_nextZ < z + _spawnAhead)
             {
-                TrySpawn(_nextZ);
-                _nextZ += _spawnInterval;
+                TrySpawn(_nextZ, diving);
+                _nextZ += interval;
             }
 
             Recycle(z);
@@ -106,20 +115,35 @@ namespace SurfAndSubmerge.Gameplay.Ambient
             _active.Clear();
         }
 
-        private void TrySpawn(float z)
+        private void TrySpawn(float z, bool diving)
         {
-            if (_creatures == null || _active.Count >= _maxAlive || Random.value >= _spawnChance)
+            if (_creatures == null)
                 return;
 
-            var zones = _bonus != null && _bonus.IsActive
-                ? AmbientZone.Underwater
-                : AmbientZone.Sky | AmbientZone.Surface;
+            var zones = diving ? AmbientZone.Underwater : AmbientZone.Sky | AmbientZone.Surface;
+            int maxAlive = diving ? _underwaterMaxAlive : _maxAlive;
+
+            if (diving)
+            {
+                // A continuous reef wall needs both edges filling independently — a single
+                // coin-flipped side (below) leaves one edge sparse half the time.
+                SpawnSide(z, zones, -1f, maxAlive);
+                SpawnSide(z, zones, 1f, maxAlive);
+                return;
+            }
+
+            SpawnSide(z, zones, Random.value < 0.5f ? -1f : 1f, maxAlive);
+        }
+
+        private void SpawnSide(float z, AmbientZone zones, float side, int maxAlive)
+        {
+            if (_active.Count >= maxAlive || Random.value >= _spawnChance)
+                return;
 
             var def = _creatures.GetRandom(zones);
             if (def == null || def.Prefab == null)
                 return;
 
-            float side = Random.value < 0.5f ? -1f : 1f;
             var position = new Vector3(
                 side * Random.Range(def.MinSideOffset, def.MaxSideOffset),
                 _waterY + Random.Range(def.MinHeight, def.MaxHeight),
