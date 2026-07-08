@@ -1077,11 +1077,16 @@ namespace SurfAndSubmerge.Editor
         /// </summary>
         private static void TuneUnderwaterBalance()
         {
-            Retune("creature_coral", minSide: 1.5f, maxSide: 3.5f, weight: 2.5f);
+            // groundOffset compensates for each prefab's own root-pivot-to-lowest-point gap
+            // (measured from its Part() calls, at its own root scale) now that Y comes from a
+            // seabed raycast instead of a hand-picked depth — without it, Coral/ReefCluster
+            // would bury slightly (their "Base"/branch geometry dips a bit below the pivot) and
+            // CoralBrain would float (its Dome never reaches down to the pivot).
+            Retune("creature_coral", minSide: 1.5f, maxSide: 3.5f, weight: 2.5f, groundOffset: 0.27f);
             Retune("creature_seaweed", minSide: 1.3f, maxSide: 3.2f, weight: 2.5f);
             Retune("creature_coral_tube", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
-            Retune("creature_coral_brain", minSide: 1.6f, maxSide: 3.6f, weight: 1.6f);
-            Retune("creature_reef_cluster", minSide: 1.8f, maxSide: 3.8f, weight: 3.5f);
+            Retune("creature_coral_brain", minSide: 1.6f, maxSide: 3.6f, weight: 1.6f, groundOffset: -0.38f);
+            Retune("creature_reef_cluster", minSide: 1.8f, maxSide: 3.8f, weight: 3.5f, groundOffset: 0.18f);
             Retune("creature_sea_anemone", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
             Retune("creature_colorful_kelp", minSide: 1.4f, maxSide: 3.3f, weight: 1.8f);
 
@@ -1135,7 +1140,7 @@ namespace SurfAndSubmerge.Editor
             // — not in scope for this pass, and it shared the same now-stale DepthColor.
         }
 
-        private static void Retune(string creatureId, float minSide, float maxSide, float weight)
+        private static void Retune(string creatureId, float minSide, float maxSide, float weight, float groundOffset = 0f)
         {
             var def = AssetDatabase.LoadAssetAtPath<AmbientCreatureDefinition>($"{DataRoot}/Ambient/{creatureId}.asset");
             if (def == null)
@@ -1144,6 +1149,7 @@ namespace SurfAndSubmerge.Editor
             def.MinSideOffset = minSide;
             def.MaxSideOffset = maxSide;
             def.SpawnWeight = weight;
+            def.GroundOffset = groundOffset;
             EditorUtility.SetDirty(def);
         }
 

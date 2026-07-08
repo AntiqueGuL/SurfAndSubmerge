@@ -8439,6 +8439,7 @@ MonoBehaviour:
   _headingJitter: 20
   _underwaterSpawnInterval: 9
   _underwaterMaxAlive: 22
+  _seabedRaycastHeight: 50
 --- !u!4 &1458881000
 Transform:
   m_ObjectHideFlags: 0

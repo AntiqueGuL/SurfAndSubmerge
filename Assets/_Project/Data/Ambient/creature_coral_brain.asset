@@ -21,3 +21,4 @@ MonoBehaviour:
   MaxSideOffset: 3.6
   MinHeight: -4.45
   MaxHeight: -4.3
+  GroundOffset: -0.38
