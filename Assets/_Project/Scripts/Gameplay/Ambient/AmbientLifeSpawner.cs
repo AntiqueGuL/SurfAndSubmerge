@@ -108,33 +108,18 @@ namespace SurfAndSubmerge.Gameplay.Ambient
 
         private void TrySpawn(float z)
         {
-            if (_creatures == null)
+            if (_creatures == null || _active.Count >= _maxAlive || Random.value >= _spawnChance)
                 return;
 
-            bool diving = _bonus != null && _bonus.IsActive;
-            var zones = diving ? AmbientZone.Underwater : AmbientZone.Sky | AmbientZone.Surface;
-
-            if (diving)
-            {
-                // Reef edges only read as continuous walls if both sides fill
-                // independently — a single coin-flipped side (below) leaves them sparse.
-                SpawnSide(z, zones, -1f);
-                SpawnSide(z, zones, 1f);
-                return;
-            }
-
-            SpawnSide(z, zones, Random.value < 0.5f ? -1f : 1f);
-        }
-
-        private void SpawnSide(float z, AmbientZone zones, float side)
-        {
-            if (_active.Count >= _maxAlive || Random.value >= _spawnChance)
-                return;
+            var zones = _bonus != null && _bonus.IsActive
+                ? AmbientZone.Underwater
+                : AmbientZone.Sky | AmbientZone.Surface;
 
             var def = _creatures.GetRandom(zones);
             if (def == null || def.Prefab == null)
                 return;
 
+            float side = Random.value < 0.5f ? -1f : 1f;
             var position = new Vector3(
                 side * Random.Range(def.MinSideOffset, def.MaxSideOffset),
                 _waterY + Random.Range(def.MinHeight, def.MaxHeight),
