@@ -26,6 +26,11 @@ namespace SurfAndSubmerge.Gameplay.Vfx
         private void Awake()
         {
             _volume = GetComponent<Volume>();
+            if (_volume == null)
+            {
+                Debug.LogWarning("[UnderwaterBloomController] No Volume component found.", this);
+                return;
+            }
             if (_volume.profile == null || !_volume.profile.TryGet(out _bloom))
                 Debug.LogWarning("[UnderwaterBloomController] No Bloom override on this Volume's profile.", this);
         }
@@ -34,7 +39,7 @@ namespace SurfAndSubmerge.Gameplay.Vfx
 
         private void Update()
         {
-            if (_bloom == null)
+            if (_volume == null || _bloom == null)
                 return;
 
             bool diving = _bonus != null && _bonus.IsActive;
