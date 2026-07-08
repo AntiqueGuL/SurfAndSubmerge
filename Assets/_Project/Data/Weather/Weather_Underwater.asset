@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: Weather_Underwater
   m_EditorClassIdentifier: SurfAndSubmerge.Data::SurfAndSubmerge.Data.Weather.WeatherProfile
   Type: 0
-  SunColor: {r: 0.4, g: 0.75, b: 0.8, a: 1}
-  SunIntensity: 0.35
+  SunColor: {r: 0.6, g: 0.9, b: 0.95, a: 1}
+  SunIntensity: 0.55
   SunEuler: {x: 70, y: -30, z: 0}
-  AmbientColor: {r: 0.05, g: 0.25, b: 0.3, a: 1}
+  AmbientColor: {r: 0.05882353, g: 0.3529412, b: 0.54901963, a: 1}
   FogEnabled: 1
-  FogColor: {r: 0.02, g: 0.2, b: 0.28, a: 1}
-  FogDensity: 0.05
+  FogColor: {r: 0.05882353, g: 0.3529412, b: 0.54901963, a: 1}
+  FogDensity: 0.07
   RainIntensity: 0
   BlendDuration: 1.2

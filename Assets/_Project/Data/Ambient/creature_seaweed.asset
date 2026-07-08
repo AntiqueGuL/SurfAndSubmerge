@@ -16,8 +16,8 @@ MonoBehaviour:
   DisplayName: Yosun
   Prefab: {fileID: 2874693406909601207, guid: 0772475c2494f2541a3e16d2a4f13f09, type: 3}
   Zones: 4
-  SpawnWeight: 1
-  MinSideOffset: 2
-  MaxSideOffset: 6.5
+  SpawnWeight: 2.5
+  MinSideOffset: 1.3
+  MaxSideOffset: 3.2
   MinHeight: -4.4
   MaxHeight: -4.3

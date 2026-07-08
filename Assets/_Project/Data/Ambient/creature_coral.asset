@@ -16,8 +16,8 @@ MonoBehaviour:
   DisplayName: Mercan
   Prefab: {fileID: 7249893681786518770, guid: 3d34a04eaa9f067469ce4ce1fcbef090, type: 3}
   Zones: 4
-  SpawnWeight: 1
-  MinSideOffset: 2.5
-  MaxSideOffset: 7
+  SpawnWeight: 2.5
+  MinSideOffset: 1.5
+  MaxSideOffset: 3.5
   MinHeight: -4.4
   MaxHeight: -4.2
