@@ -816,8 +816,15 @@ namespace SurfAndSubmerge.Editor
         private static void BuildBloom()
         {
             var profile = Asset<VolumeProfile>(DataRoot + "/Vfx/BloomProfile.asset");
+            profile.components.RemoveAll(c => c == null); // self-heal a prior run's un-persisted override
             if (!profile.TryGet(out Bloom bloom))
+            {
                 bloom = profile.Add<Bloom>(false);
+                // Add() only appends to the in-memory components list; without this the override
+                // never becomes a sub-asset of the profile and reloads/serializes it back to a
+                // null (fileID: 0) entry, silently reading back as "no overrides".
+                AssetDatabase.AddObjectToAsset(bloom, profile);
+            }
 
             bloom.threshold.overrideState = true;
             bloom.threshold.value = 0.9f;
@@ -829,6 +836,9 @@ namespace SurfAndSubmerge.Editor
             bloom.highQualityFiltering.value = false; // mobile: skip the extra filtering pass
             EditorUtility.SetDirty(bloom);
             EditorUtility.SetDirty(profile);
+
+            if (AssetDatabase.GetAssetPath(bloom) != AssetDatabase.GetAssetPath(profile))
+                Debug.LogError("[UnderwaterContentSetup] Bloom override failed to save as a sub-asset of BloomProfile.");
 
             var existingVolume = Object.FindFirstObjectByType<Volume>(FindObjectsInactive.Include);
             var volumeGo = existingVolume != null ? existingVolume.gameObject : SceneRoot("UnderwaterBloomVolume");
