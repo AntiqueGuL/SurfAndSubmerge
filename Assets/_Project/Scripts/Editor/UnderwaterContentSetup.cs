@@ -52,7 +52,9 @@ namespace SurfAndSubmerge.Editor
             var lightShafts = BuildLightShafts();
             var fishSchool = BuildFishSchoolPrefab();
             var caustics = BuildCausticsPrefab();
-            WireEnvironmentVfx(lightShafts, fishSchool, caustics);
+            var fishParticles = BuildFishParticlesPrefab();
+            var bubbles = BuildBubblesPrefab();
+            WireEnvironmentVfx(lightShafts, fishSchool, caustics, fishParticles, bubbles);
 
             var underwaterObstacles = BuildUnderwaterObstacles();
             var underwaterCollectibles = BuildUnderwaterCollectibles();
@@ -100,9 +102,11 @@ namespace SurfAndSubmerge.Editor
                 BuildCoralBrainPrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 0f, swayFreq: 0.1f);
             var reefCluster = Creature("creature_reef_cluster", "Resif Kümesi", AmbientZone.Underwater, 3.5f, 1.8f, 3.8f, -4.5f, -4.3f,
                 BuildReefClusterPrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 2f, swayFreq: 0.15f);
+            var anemone = Creature("creature_sea_anemone", "Deniz Şakayığı", AmbientZone.Underwater, 2f, 1.4f, 3.4f, -4.5f, -4.3f,
+                BuildSeaAnemonePrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 10f, swayFreq: 0.7f);
 
             var db = Asset<AmbientCreatureDatabase>(DataRoot + "/Ambient/AmbientCreatureDatabase.asset");
-            AppendMissingToArray(db, "_creatures", new Object[] { coral, seaweed, tubeCoral, brainCoral, reefCluster });
+            AppendMissingToArray(db, "_creatures", new Object[] { coral, seaweed, tubeCoral, brainCoral, reefCluster, anemone });
             EditorUtility.SetDirty(db);
         }
 
@@ -277,6 +281,36 @@ namespace SurfAndSubmerge.Editor
 
             root.transform.localScale = Vector3.one * 3.5f;
             return SavePrefab(root, $"{PrefabFolder}/Creature_ReefCluster.prefab");
+        }
+
+        /// <summary>A fan of tapered fronds radiating from a low base — the reef's anemone clump.</summary>
+        private static GameObject BuildSeaAnemonePrefab()
+        {
+            var root = CreatureRoot("Creature_SeaAnemone", out var existing);
+            if (root == null) return existing;
+
+            var body = Mat("Creature_SeaAnemone", new Color(0.95f, 0.2f, 0.5f), 0.4f);
+            var tip = Mat("Creature_SeaAnemone_Tip", new Color(1f, 0.75f, 0.85f), 0.5f);
+
+            Part(root, PrimitiveType.Sphere, "Base", new Vector3(0f, 0.08f, 0f), new Vector3(0.5f, 0.16f, 0.5f), Vector3.zero, body);
+
+            const int frondCount = 9;
+            for (int i = 0; i < frondCount; i++)
+            {
+                float angle = i * (360f / frondCount) + Random.Range(-8f, 8f);
+                float tilt = Random.Range(18f, 32f);
+                float height = Random.Range(0.55f, 0.85f);
+                var euler = new Vector3(tilt, angle, 0f);
+                var rot = Quaternion.Euler(euler);
+
+                Part(root, PrimitiveType.Cylinder, $"Frond_{i}", rot * new Vector3(0f, height * 0.5f, 0f),
+                    new Vector3(0.045f, height * 0.5f, 0.045f), euler, body);
+                Part(root, PrimitiveType.Sphere, $"Frond_{i}_Tip", rot * new Vector3(0f, height, 0f),
+                    new Vector3(0.07f, 0.07f, 0.07f), Vector3.zero, tip);
+            }
+
+            root.transform.localScale = Vector3.one * 2.2f;
+            return SavePrefab(root, $"{PrefabFolder}/Creature_SeaAnemone.prefab");
         }
 
         // ==================== Light shafts + fish school (EnvironmentVfxController features) ====================
@@ -458,6 +492,266 @@ namespace SurfAndSubmerge.Editor
         }
 
         /// <summary>
+        /// A real camera-parented ParticleSystem drifting a small blue/yellow shoal
+        /// horizontally across the view — a screen-space complement to the world-anchored
+        /// <see cref="FishSchool"/> above (its own reef pocket further down the track), both
+        /// underwater-bonus only.
+        /// </summary>
+        private static GameObject BuildFishParticlesPrefab()
+        {
+            string path = VfxFolder + "/Vfx_FishParticles.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null)
+                return existing;
+
+            var mat = ParticleAlphaMaterial(VfxFolder + "/VfxFishParticle.mat", FishParticleTexture());
+
+            var root = new GameObject("Vfx_FishParticles");
+            var ps = root.AddComponent<ParticleSystem>();
+
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false; // EnvironmentVfxController.Show() starts/stops it
+            main.startLifetime = new ParticleSystem.MinMaxCurve(6f, 9f);
+            main.startSpeed = 0f; // motion comes from Velocity Over Lifetime below
+            main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+            main.startColor = Color.white;
+            main.maxParticles = 24;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 2.5f;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.position = new Vector3(-2f, 0f, 6f);
+            shape.scale = new Vector3(1f, 2.5f, 4f);
+
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.Local;
+            velocity.x = new ParticleSystem.MinMaxCurve(1.2f, 1.8f);
+            velocity.y = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[]
+                {
+                    new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f),
+                    new GradientAlphaKey(1f, 0.85f), new GradientAlphaKey(0f, 1f)
+                });
+            color.color = fade;
+
+            var renderer = root.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = mat;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+
+            return SavePrefab(root, path);
+        }
+
+        /// <summary>Small billboard sprite: a blue tapered body with a yellow tail flare.</summary>
+        private static Texture2D FishParticleTexture()
+        {
+            const string path = VfxFolder + "/FishParticle.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing != null)
+                return existing;
+
+            const int w = 32, h = 16;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var blue = new Color(0.15f, 0.4f, 0.85f);
+            var yellow = new Color(1f, 0.85f, 0.15f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float v = y / (float)(h - 1) * 2f - 1f; // -1 (bottom) .. 1 (top)
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1); // 0 head .. 1 tail
+
+                    float bodyHalf = Mathf.Lerp(0.42f, 0.08f, Mathf.SmoothStep(0f, 1f, u));
+                    float tailHalf = Mathf.Lerp(0.08f, 0.38f, Mathf.InverseLerp(0.72f, 1f, u));
+                    bool inBody = u < 0.72f && Mathf.Abs(v) < bodyHalf;
+                    bool inTail = u >= 0.72f && Mathf.Abs(v) < tailHalf;
+
+                    if (!inBody && !inTail)
+                    {
+                        tex.SetPixel(x, y, new Color(0f, 0f, 0f, 0f));
+                        continue;
+                    }
+
+                    float edge = inBody ? bodyHalf - Mathf.Abs(v) : tailHalf - Mathf.Abs(v);
+                    var c = inBody ? blue : yellow;
+                    c.a = Mathf.Clamp01(edge * 14f);
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.SaveAndReimport();
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>
+        /// Camera-parented ParticleSystem of small bubbles drifting up past the lens. Named
+        /// "DiveBubbles", not "Vfx_Bubbles" — VfxSetup.cs already owns that exact path/name for
+        /// its own wide, world-space ambient bubble field (rig-parented, 10x24 units), which
+        /// would otherwise collide on this path and short-circuit this method's own build (and,
+        /// since <see cref="EnvironmentVfxController._bubbles"/> was already wired to that one,
+        /// silently keep using it instead of this one).
+        /// </summary>
+        private static GameObject BuildBubblesPrefab()
+        {
+            string path = VfxFolder + "/Vfx_DiveBubbles.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null)
+                return existing;
+
+            var mat = ParticleAlphaMaterial(VfxFolder + "/VfxDiveBubble.mat", BubbleTexture());
+
+            var root = new GameObject("Vfx_DiveBubbles");
+            var ps = root.AddComponent<ParticleSystem>();
+
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 5f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.12f);
+            main.startColor = Color.white;
+            main.maxParticles = 40;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 6f;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(2.5f, 0.2f, 3f);
+
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.Local;
+            velocity.y = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
+            velocity.x = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f); // gentle drift, not a dead-straight rise
+
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.15f;
+            noise.frequency = 0.4f;
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[]
+                {
+                    new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.8f, 0.2f),
+                    new GradientAlphaKey(0.6f, 0.8f), new GradientAlphaKey(0f, 1f)
+                });
+            color.color = fade;
+
+            var renderer = root.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = mat;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+
+            return SavePrefab(root, path);
+        }
+
+        /// <summary>Small glassy circle: a bright rim with a faint tinted interior, not a solid dot.</summary>
+        private static Texture2D BubbleTexture()
+        {
+            const string path = VfxFolder + "/DiveBubble.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing != null)
+                return existing;
+
+            const int size = 32;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)(size - 1) * 2f - 1f;
+                    float v = y / (float)(size - 1) * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v);
+
+                    float rim = Mathf.Clamp01(1f - Mathf.Abs(r - 0.82f) * 6f);
+                    float fill = Mathf.Clamp01(1f - r) * 0.15f;
+                    float fadeOut = Mathf.Clamp01(1f - Mathf.Max(0f, r - 1f) * 8f);
+                    float alpha = Mathf.Clamp01(rim + fill) * fadeOut;
+
+                    tex.SetPixel(x, y, new Color(0.85f, 0.97f, 1f, alpha));
+                }
+            }
+
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.SaveAndReimport();
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>
+        /// Alpha-blended material for actual ParticleSystem renderers (fish particles, bubbles)
+        /// — the URP particle shader, not the plain-quad Unlit <see cref="AdditiveMaterial"/>
+        /// uses, because this one reads per-particle vertex color/alpha (Color Over Lifetime)
+        /// instead of rendering every particle at one flat opaque tint.
+        /// </summary>
+        private static Material ParticleAlphaMaterial(string path, Texture2D texture)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null)
+            {
+                Debug.LogWarning("[UnderwaterContentSetup] Particles/Unlit shader not found; falling back to " +
+                                  "plain Unlit (particles will render at a flat tint, no per-particle fade).");
+                shader = Shader.Find("Universal Render Pipeline/Unlit");
+            }
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader)
+            {
+                mat.shader = shader;
+            }
+
+            if (mat.HasProperty("_BaseMap"))
+                mat.SetTexture("_BaseMap", texture);
+            if (mat.HasProperty("_BaseColor"))
+                mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Surface", 1f); // Transparent
+            mat.SetFloat("_Blend", 0f); // Alpha
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_ZWrite", 0);
+            mat.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+            return mat;
+        }
+
+        /// <summary>
         /// Two large overlapping quads laid flat just above the seabed, each scrolling a
         /// seamless caustic texture at its own speed/direction (<see cref="ScrollingQuad"/>) —
         /// two independent additive layers read as a much busier shimmer than one ever could,
@@ -534,8 +828,8 @@ namespace SurfAndSubmerge.Editor
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float bright = Mathf.SmoothStep(0.35f, 0.85f, Noise(x, y));
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, bright * 0.55f));
+                    float bright = Mathf.SmoothStep(0.45f, 1f, Noise(x, y));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, bright * 0.75f));
                 }
             }
 
@@ -553,7 +847,8 @@ namespace SurfAndSubmerge.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        private static void WireEnvironmentVfx(GameObject lightShaftsPrefab, GameObject fishSchoolPrefab, GameObject causticsPrefab)
+        private static void WireEnvironmentVfx(GameObject lightShaftsPrefab, GameObject fishSchoolPrefab, GameObject causticsPrefab,
+            GameObject fishParticlesPrefab, GameObject bubblesPrefab)
         {
             var environment = Object.FindFirstObjectByType<EnvironmentVfxController>(FindObjectsInactive.Include);
             if (environment == null)
@@ -563,15 +858,38 @@ namespace SurfAndSubmerge.Editor
             AssignFeature(so, "_lightShafts", lightShaftsPrefab, environment.transform, new Vector3(0f, 0.5f, 12f), Vector3.one);
             AssignFeature(so, "_fishSchool", fishSchoolPrefab, environment.transform, new Vector3(3f, -1.5f, 10f), Vector3.one);
             AssignFeature(so, "_caustics", causticsPrefab, environment.transform, Vector3.zero, Vector3.one);
+
+            // Camera-parented, not the environment rig — these two need to read as fixed
+            // screen-space ambiance (crossing the view / drifting past the lens) rather than
+            // sitting at a spot in world space the player runs toward and past.
+            var camera = Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include);
+            if (camera != null)
+            {
+                AssignFeature(so, "_fishParticles", fishParticlesPrefab, camera.transform, new Vector3(0f, -0.3f, 0f), Vector3.one);
+                // force: true — VfxSetup.cs already wired a generic, rig-parented bubble field
+                // into this same slot; replace it with the camera-parented, viewpoint-tight one.
+                AssignFeature(so, "_bubbles", bubblesPrefab, camera.transform, new Vector3(0f, -1.3f, 0f), Vector3.one, force: true);
+            }
+            else
+            {
+                Debug.LogWarning("[UnderwaterContentSetup] No Camera found in scene — fish particles/bubbles not wired.");
+            }
+
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void AssignFeature(SerializedObject serialized, string property,
-            GameObject prefab, Transform parent, Vector3 localPos, Vector3 localScale)
+            GameObject prefab, Transform parent, Vector3 localPos, Vector3 localScale, bool force = false)
         {
             var slot = serialized.FindProperty(property);
-            if (slot.objectReferenceValue != null || prefab == null)
+            if (prefab == null || (slot.objectReferenceValue != null && !force))
                 return;
+
+            // Force path: replaces an already-wired instance (e.g. VfxSetup's generic
+            // world-space bubble field) instead of leaving it as an orphaned, no-longer
+            // referenced child under the rig.
+            if (slot.objectReferenceValue is GameObject previous && previous != null)
+                Object.DestroyImmediate(previous);
 
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent.gameObject.scene);
             instance.transform.SetParent(parent, false);
@@ -1024,12 +1342,14 @@ namespace SurfAndSubmerge.Editor
             Retune("creature_coral_tube", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
             Retune("creature_coral_brain", minSide: 1.6f, maxSide: 3.6f, weight: 1.6f);
             Retune("creature_reef_cluster", minSide: 1.8f, maxSide: 3.8f, weight: 3.5f);
+            Retune("creature_sea_anemone", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
 
             RetuneScale("Creature_Coral", 3f);
             RetuneScale("Creature_Seaweed", 2.5f);
             RetuneScale("Creature_CoralTube", 3f);
             RetuneScale("Creature_CoralBrain", 3.2f);
             RetuneScale("Creature_ReefCluster", 3.5f);
+            RetuneScale("Creature_SeaAnemone", 2.2f);
             RetuneScale("Vfx_FishSchool", 1.8f); // bigger fish + a wider spread, both scale with the root
             RetuneLightShafts();
             RetuneCaustics();
@@ -1041,7 +1361,7 @@ namespace SurfAndSubmerge.Editor
                 weather.SunIntensity = 0.55f;
                 weather.AmbientColor = DepthColor;
                 weather.FogColor = DepthColor;
-                weather.FogDensity = 0.07f;
+                weather.FogDensity = 0.09f;
                 EditorUtility.SetDirty(weather);
             }
 
@@ -1051,6 +1371,19 @@ namespace SurfAndSubmerge.Editor
                 var so = new SerializedObject(spawner);
                 so.FindProperty("_exitWhirlpoolChance").floatValue = 0.09f;
                 so.FindProperty("_underwaterChestChance").floatValue = 0.07f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // Individual creature definitions were already tuned above, but AmbientLifeSpawner's
+            // own cadence was still at its untouched code defaults (max 8 alive, one roll every
+            // 20 units on a single coin-flipped side) — that, not the per-creature weights, was
+            // why the reef read as sparse dots instead of the reference art's continuous walls.
+            var lifeSpawner = Object.FindFirstObjectByType<AmbientLifeSpawner>(FindObjectsInactive.Include);
+            if (lifeSpawner != null)
+            {
+                var so = new SerializedObject(lifeSpawner);
+                so.FindProperty("_maxAlive").intValue = 22;
+                so.FindProperty("_spawnInterval").floatValue = 9f;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -1067,8 +1400,13 @@ namespace SurfAndSubmerge.Editor
             }
         }
 
-        /// <summary>The requested depth tone (RGB 15,90,140) — shared by fog, ambient, and the camera background so they read as one wash instead of three slightly different blues.</summary>
-        private static readonly Color DepthColor = new(15f / 255f, 90f / 255f, 140f / 255f);
+        /// <summary>
+        /// The depth tone (RGB 8,55,100) — a darker, more saturated blue than the earlier
+        /// 15,90,140 pass, for a moodier "vast depth" read against the reference art. Shared by
+        /// fog, ambient, and the camera background so they read as one wash instead of three
+        /// slightly different blues.
+        /// </summary>
+        private static readonly Color DepthColor = new(8f / 255f, 55f / 255f, 100f / 255f);
 
         private static void Retune(string creatureId, float minSide, float maxSide, float weight)
         {
@@ -1168,8 +1506,11 @@ namespace SurfAndSubmerge.Editor
         /// </summary>
         private static void RetuneCaustics()
         {
-            string texture = VfxFolder + "/Caustic.png";
-            AdditiveMaterial(VfxFolder + "/VfxCaustic.mat", AssetDatabase.LoadAssetAtPath<Texture2D>(texture));
+            // Force-regenerate: CausticTexture() only builds fresh when the PNG is missing, so a
+            // pre-existing install (this one included) would otherwise keep the dimmer, earlier
+            // shimmer forever instead of picking up the brighter contrast tuned in below.
+            AssetDatabase.DeleteAsset(VfxFolder + "/Caustic.png");
+            AdditiveMaterial(VfxFolder + "/VfxCaustic.mat", CausticTexture());
 
             string prefabPath = VfxFolder + "/Vfx_Caustics.prefab";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null)

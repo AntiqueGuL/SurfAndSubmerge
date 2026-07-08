@@ -39,6 +39,9 @@ namespace SurfAndSubmerge.Gameplay.Vfx
         [Tooltip("Balık sürüsü — a small reef shoal. Underwater bonus only.")]
         [SerializeField] private GameObject _fishSchool;
 
+        [Tooltip("Balık parçacıkları — a camera-parented particle shoal drifting across the view. Underwater bonus only.")]
+        [SerializeField] private GameObject _fishParticles;
+
         [Tooltip("Zemin kaustikleri — shimmering light-net on the seabed. Underwater bonus only.")]
         [SerializeField] private GameObject _caustics;
 
@@ -129,6 +132,7 @@ namespace SurfAndSubmerge.Gameplay.Vfx
             Show(_bubbles, diving);
             Show(_lightShafts, diving);
             Show(_fishSchool, diving);
+            Show(_fishParticles, diving);
             Show(_caustics, diving);
             Show(_rainbow, _rainbowVisible);
         }
