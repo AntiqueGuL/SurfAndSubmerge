@@ -16,9 +16,9 @@ MonoBehaviour:
   DisplayName: "Boru Mercan\u0131"
   Prefab: {fileID: 4690805974290727106, guid: 43e233dae6eb78841a147798123c56e7, type: 3}
   Zones: 4
-  SpawnWeight: 2
-  MinSideOffset: 1.4
-  MaxSideOffset: 3.4
-  MinHeight: -4.4
-  MaxHeight: -4.2
+  SpawnWeight: 6
+  MinSideOffset: 3.4
+  MaxSideOffset: 5.2
+  MinHeight: -4.57
+  MaxHeight: -4.53
   GroundOffset: 0

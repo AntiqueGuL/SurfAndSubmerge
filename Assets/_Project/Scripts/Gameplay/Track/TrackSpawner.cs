@@ -14,9 +14,10 @@ namespace SurfAndSubmerge.Gameplay.Track
     /// Procedurally fills the track ahead of the player row by row and recycles content behind
     /// it, all through <see cref="IPoolManager"/>. Normal rows mix an obstacle with collectibles
     /// and the odd power-up; while the underwater bonus is active, rows switch to a pearl-heavy
-    /// gallery with their own rare hazards, treasure chests, and an exit girdap. Surface hazards
-    /// already spawned when the dive starts are cleared immediately (see
-    /// <see cref="ReleaseOverworldObstacles"/>). Entrance whirlpools appear rarely on the surface.
+    /// gallery with their own rare hazards, treasure chests, and an exit girdap. Every biome
+    /// switch (dive start AND surfacing) clears all spawned content and regenerates the track
+    /// ahead as the new biome (see <see cref="ResetTrackContent"/>). Entrance whirlpools appear
+    /// rarely on the surface.
     /// </summary>
     public sealed class TrackSpawner : MonoBehaviour
     {
@@ -78,7 +79,10 @@ namespace SurfAndSubmerge.Gameplay.Track
             ServiceLocator.TryGet(out _pool);
             ServiceLocator.TryGet(out _bonus);
             if (_bonus != null)
-                _bonus.OnStarted += ReleaseOverworldObstacles;
+            {
+                _bonus.OnStarted += ResetTrackContent;
+                _bonus.OnEnded += ResetTrackContent;
+            }
             Prewarm();
             _nextZ = (_player != null ? _player.position.z : 0f) + _rowSpacing;
         }
@@ -86,25 +90,35 @@ namespace SurfAndSubmerge.Gameplay.Track
         private void OnDestroy()
         {
             if (_bonus != null)
-                _bonus.OnStarted -= ReleaseOverworldObstacles;
+            {
+                _bonus.OnStarted -= ResetTrackContent;
+                _bonus.OnEnded -= ResetTrackContent;
+            }
         }
 
         /// <summary>
-        /// The dive starts instantly, but rows already spawned up to <see cref="_spawnAhead"/>
-        /// ahead of the player are still surface hazards — clear them the moment the bonus
-        /// begins instead of waiting for the player to run into one.
+        /// Runs on both dive start and surfacing. Rows are pre-spawned up to
+        /// <see cref="_spawnAhead"/> ahead, so at either transition everything currently live
+        /// belongs to the biome that just ended — surface boats/coins/chests would hang at the
+        /// dive's ceiling, and dive jellyfish/pearls/exit girdaps would float on the open water
+        /// after surfacing. Clear it all and pull <see cref="_nextZ"/> back so Update refills
+        /// the track ahead as the new biome this same frame (leaving _nextZ alone after a
+        /// release used to mean the first ~<see cref="_spawnAhead"/> meters of a dive had no
+        /// pearl rows at all). Two rows of grace keep the first new row from materializing on
+        /// top of the player.
         /// </summary>
-        private void ReleaseOverworldObstacles()
+        private void ResetTrackContent()
         {
-            for (int i = _active.Count - 1; i >= 0; i--)
-            {
-                var go = _active[i];
-                if (go != null && go.TryGetComponent(out Obstacle obstacle) && !obstacle.IsUnderwater)
-                {
+            if (_pool == null)
+                return;
+
+            foreach (var go in _active)
+                if (go != null)
                     _pool.Release(go);
-                    _active.RemoveAt(i);
-                }
-            }
+            _active.Clear();
+
+            if (_player != null)
+                _nextZ = _player.position.z + _rowSpacing * 2f;
         }
 
         /// <summary>Warm instances per catalog prefab so the opening seconds never Instantiate.</summary>

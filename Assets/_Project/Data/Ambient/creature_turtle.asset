@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: creature_turtle
   DisplayName: "Kaplumba\u011Fa"
   Prefab: {fileID: 5360101107480176595, guid: 671b067a3fe0d5245971e183bc56b665, type: 3}
-  Zones: 6
+  Zones: 2
   SpawnWeight: 0.7
   MinSideOffset: 5
   MaxSideOffset: 10

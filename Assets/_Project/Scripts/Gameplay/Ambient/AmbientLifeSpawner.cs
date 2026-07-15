@@ -10,10 +10,11 @@ namespace SurfAndSubmerge.Gameplay.Ambient
     /// Keeps the world feeling alive: as the player advances it seeds decorative creatures
     /// (whales, gulls, jellyfish…) off to the sides of the track and recycles them once they
     /// fall behind, all through <see cref="IPoolManager"/>. Sky and surface creatures appear
-    /// during the normal run; underwater ones only while the bonus dive is active — and any
-    /// surface stragglers still active are cleared the instant the dive starts, so the shared
-    /// <see cref="_maxAlive"/> cap can't starve underwater spawns and nothing from the surface
-    /// lingers in a biome it doesn't belong in. Purely cosmetic — nothing spawns on the lanes.
+    /// during the normal run; underwater ones only while the bonus dive is active — and every
+    /// biome switch (dive start AND surfacing) clears the previous biome's stragglers outright,
+    /// so the shared alive-cap can't starve the new biome's spawns and nothing lingers where it
+    /// doesn't belong (a coral left alive after surfacing would poke out of the water).
+    /// Purely cosmetic — nothing spawns on the lanes.
     /// </summary>
     public sealed class AmbientLifeSpawner : MonoBehaviour
     {
@@ -42,10 +43,6 @@ namespace SurfAndSubmerge.Gameplay.Ambient
         [Tooltip("Cap on live creatures while diving.")]
         [SerializeField, Min(1)] private int _underwaterMaxAlive = 22;
 
-        [Header("Underwater seabed snap")]
-        [Tooltip("Raycast starts this many units above the water line and fires straight down to find the seabed collider.")]
-        [SerializeField, Min(1f)] private float _seabedRaycastHeight = 50f;
-
         private IPoolManager _pool;
         private IBonusMode _bonus;
         private AmbientCreatureDatabase _defaultCreatures;
@@ -63,26 +60,37 @@ namespace SurfAndSubmerge.Gameplay.Ambient
             ServiceLocator.TryGet(out _pool);
             ServiceLocator.TryGet(out _bonus);
             if (_bonus != null)
-                _bonus.OnStarted += OnDiveStarted;
+            {
+                _bonus.OnStarted += OnBiomeChanged;
+                _bonus.OnEnded += OnBiomeChanged;
+            }
             _nextZ = (_player != null ? _player.position.z : 0f) + _spawnInterval;
         }
 
         private void OnDestroy()
         {
             if (_bonus != null)
-                _bonus.OnStarted -= OnDiveStarted;
+            {
+                _bonus.OnStarted -= OnBiomeChanged;
+                _bonus.OnEnded -= OnBiomeChanged;
+            }
         }
 
-        private void OnDiveStarted()
+        /// <summary>
+        /// Runs on both dive start and surfacing: the creatures alive right now belong to the
+        /// biome that just ended (gulls have no place underwater; a reef coral left alive after
+        /// surfacing sits above the water line in plain view), so clear them all.
+        /// </summary>
+        private void OnBiomeChanged()
         {
             ReleaseActiveCreatures();
 
-            // The surface cadence keeps _nextZ ~_spawnAhead ahead of the player at all times
-            // during normal play. Left alone, the much denser underwater cadence wouldn't get a
-            // chance to fill anything until the player travels far enough to reach that
-            // already-queued horizon — an empty first few seconds of a dive that only lasts
-            // 7-10s total. Pull the horizon back to the player's current position so the reef
-            // starts filling in immediately instead of partway through the dive.
+            // The previous biome's cadence keeps _nextZ ~_spawnAhead ahead of the player at all
+            // times. Left alone, the new biome wouldn't get a chance to fill anything until the
+            // player travels far enough to reach that already-queued horizon — an empty first
+            // few seconds of a dive that only lasts 7-10s total (and a bare surface after it).
+            // Pull the horizon back to the player's current position so the new biome starts
+            // filling in immediately.
             if (_player != null)
                 _nextZ = _player.position.z;
         }
@@ -145,15 +153,15 @@ namespace SurfAndSubmerge.Gameplay.Ambient
             {
                 // A continuous reef wall needs both edges filling independently — a single
                 // coin-flipped side (below) leaves one edge sparse half the time.
-                SpawnSide(z, zones, -1f, maxAlive, diving);
-                SpawnSide(z, zones, 1f, maxAlive, diving);
+                SpawnSide(z, zones, -1f, maxAlive);
+                SpawnSide(z, zones, 1f, maxAlive);
                 return;
             }
 
-            SpawnSide(z, zones, Random.value < 0.5f ? -1f : 1f, maxAlive, diving);
+            SpawnSide(z, zones, Random.value < 0.5f ? -1f : 1f, maxAlive);
         }
 
-        private void SpawnSide(float z, AmbientZone zones, float side, int maxAlive, bool diving)
+        private void SpawnSide(float z, AmbientZone zones, float side, int maxAlive)
         {
             if (_active.Count >= maxAlive || Random.value >= _spawnChance)
                 return;
@@ -163,31 +171,19 @@ namespace SurfAndSubmerge.Gameplay.Ambient
                 return;
 
             float x = side * Random.Range(def.MinSideOffset, def.MaxSideOffset);
-            float y = diving ? SnapToSeabed(x, z, def) : _waterY + Random.Range(def.MinHeight, def.MaxHeight);
+            // Height comes straight from the definition's band for every zone. An earlier pass
+            // tried raycasting underwater creatures down onto "the seabed" instead — but the
+            // only collider under the track is the water tile's own box at Y≈0, which during a
+            // dive is the CEILING of the visible world (the camera drops to ~2 units below the
+            // water line), so the reef ended up glued to the surface overhead. The dive's floor
+            // is open water; the authored depth band is the ground truth.
+            float y = _waterY + Random.Range(def.MinHeight, def.MaxHeight);
             var position = new Vector3(x, y, z);
             var heading = Quaternion.Euler(0f, Random.Range(-_headingJitter, _headingJitter), 0f);
 
             var go = _pool.Get(def.Prefab, position, heading);
             if (go != null)
                 _active.Add(go);
-        }
-
-        /// <summary>
-        /// Raycasts straight down onto the seabed collider so a reef creature sits flush against
-        /// it instead of at a hand-guessed fixed depth — the old _waterY + MinHeight/MaxHeight
-        /// band was blind to the real ground and left corals floating or half-buried wherever
-        /// that guess didn't match. <see cref="AmbientCreatureDefinition.GroundOffset"/> then
-        /// compensates for prefabs whose root pivot isn't exactly at the model's lowest point.
-        /// </summary>
-        private float SnapToSeabed(float x, float z, AmbientCreatureDefinition def)
-        {
-            var origin = new Vector3(x, _waterY + _seabedRaycastHeight, z);
-            if (Physics.Raycast(origin, Vector3.down, out var hit, _seabedRaycastHeight * 2f))
-                return hit.point.y + def.GroundOffset;
-
-            // No collider under this spawn point yet (e.g. the ground tile hasn't scrolled in) —
-            // fall back to the old fixed band rather than leaving the creature at a stale Y.
-            return _waterY + Random.Range(def.MinHeight, def.MaxHeight);
         }
 
         private void Recycle(float playerZ)

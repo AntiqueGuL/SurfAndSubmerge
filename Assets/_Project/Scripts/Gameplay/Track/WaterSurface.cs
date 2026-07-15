@@ -39,6 +39,10 @@ namespace SurfAndSubmerge.Gameplay.Track
         [Tooltip("Wave amplitude scale while submerged — calm ripples instead of open-ocean swell.")]
         [SerializeField, Range(0f, 1f)] private float _seabedAmplitudeScale = 0.15f;
         [SerializeField, Min(0.05f)] private float _diveBlendSeconds = 1.2f;
+        [Tooltip("A real sand floor rendered this far below the water line. The dive camera sits " +
+                 "~2 units under the surface looking at a bottomless void, so the reef needs actual " +
+                 "ground beneath it; the reef creatures' height bands are tuned to stand on this.")]
+        [SerializeField, Min(0f)] private float _floorDepth = 4.5f;
 
         private static readonly int BaseMapSt = Shader.PropertyToID("_BaseMap_ST");
 
@@ -57,6 +61,32 @@ namespace SurfAndSubmerge.Gameplay.Track
             _block = new MaterialPropertyBlock();
             _surfaceMaterial = _renderer.sharedMaterial;
             BuildGrid();
+            CreateSeabedFloor();
+        }
+
+        /// <summary>
+        /// One flat sand quad per tile, hanging <see cref="_floorDepth"/> under it. Each tile
+        /// carries its own patch, so the leap-frogging that keeps the water endless keeps the
+        /// seabed endless too. On the surface it hides under the opaque water; during the dive
+        /// it is the ground the reef stands on. Purely visual — no collider, so nothing about
+        /// the CharacterController's ground or obstacle sensing changes.
+        /// </summary>
+        private void CreateSeabedFloor()
+        {
+            if (_seabedMaterial == null)
+                return;
+
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            floor.name = "SeabedFloor";
+            Destroy(floor.GetComponent<Collider>());
+            floor.transform.SetParent(transform, false);
+            floor.transform.localPosition = new Vector3(0f, -_floorDepth, 0f);
+            floor.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // flat, facing up
+            floor.transform.localScale = new Vector3(_size.x, _size.y, 1f);
+
+            var floorRenderer = floor.GetComponent<MeshRenderer>();
+            floorRenderer.sharedMaterial = _seabedMaterial;
+            floorRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private void Start() => ServiceLocator.TryGet(out _bonus);

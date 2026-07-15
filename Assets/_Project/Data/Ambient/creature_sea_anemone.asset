@@ -19,6 +19,6 @@ MonoBehaviour:
   SpawnWeight: 2
   MinSideOffset: 1.4
   MaxSideOffset: 3.4
-  MinHeight: -4.5
-  MaxHeight: -4.3
+  MinHeight: -4.55
+  MaxHeight: -4.51
   GroundOffset: 0

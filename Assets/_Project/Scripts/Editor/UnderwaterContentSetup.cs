@@ -90,19 +90,22 @@ namespace SurfAndSubmerge.Editor
 
         private static void BuildSeaLife()
         {
-            var coral = Creature("creature_coral", "Mercan", AmbientZone.Underwater, 1f, 2.5f, 7f, -4.4f, -4.2f,
+            // Height bands plant each piece on WaterSurface's sand floor at -4.5 (its
+            // _floorDepth): band = -4.5 - (prefab's measured renderer-bounds minY at final
+            // scale), minus a few cm of burial so bases sit rooted in the sand.
+            var coral = Creature("creature_coral", "Mercan", AmbientZone.Underwater, 1f, 2.5f, 7f, -4.3f, -4.26f,
                 BuildCoralPrefab, speed: 0f, jitter: 0f, bobAmp: 0.03f, bobFreq: 0.15f, sway: 3f, swayFreq: 0.2f);
-            var seaweed = Creature("creature_seaweed", "Yosun", AmbientZone.Underwater, 1f, 2f, 6.5f, -4.4f, -4.3f,
+            var seaweed = Creature("creature_seaweed", "Yosun", AmbientZone.Underwater, 1f, 2f, 6.5f, -4.58f, -4.54f,
                 BuildSeaweedPrefab, speed: 0f, jitter: 0f, bobAmp: 0.05f, bobFreq: 0.3f, sway: 12f, swayFreq: 0.5f);
-            var tubeCoral = Creature("creature_coral_tube", "Boru Mercanı", AmbientZone.Underwater, 1f, 2.2f, 6.5f, -4.4f, -4.2f,
+            var tubeCoral = Creature("creature_coral_tube", "Boru Mercanı", AmbientZone.Underwater, 1f, 2.2f, 6.5f, -4.57f, -4.53f,
                 BuildCoralTubePrefab, speed: 0f, jitter: 0f, bobAmp: 0.02f, bobFreq: 0.1f, sway: 1.5f, swayFreq: 0.15f);
-            var brainCoral = Creature("creature_coral_brain", "Beyin Mercanı", AmbientZone.Underwater, 1f, 2.8f, 7.5f, -4.45f, -4.3f,
+            var brainCoral = Creature("creature_coral_brain", "Beyin Mercanı", AmbientZone.Underwater, 1f, 2.8f, 7.5f, -4.95f, -4.91f,
                 BuildCoralBrainPrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 0f, swayFreq: 0.1f);
-            var reefCluster = Creature("creature_reef_cluster", "Resif Kümesi", AmbientZone.Underwater, 3.5f, 1.8f, 3.8f, -4.5f, -4.3f,
+            var reefCluster = Creature("creature_reef_cluster", "Resif Kümesi", AmbientZone.Underwater, 3.5f, 1.8f, 3.8f, -4.4f, -4.36f,
                 BuildReefClusterPrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 2f, swayFreq: 0.15f);
-            var anemone = Creature("creature_sea_anemone", "Deniz Şakayığı", AmbientZone.Underwater, 2f, 1.4f, 3.4f, -4.5f, -4.3f,
+            var anemone = Creature("creature_sea_anemone", "Deniz Şakayığı", AmbientZone.Underwater, 2f, 1.4f, 3.4f, -4.55f, -4.51f,
                 BuildSeaAnemonePrefab, speed: 0f, jitter: 0f, bobAmp: 0f, bobFreq: 0.1f, sway: 10f, swayFreq: 0.7f);
-            var colorfulKelp = Creature("creature_colorful_kelp", "Renkli Yosun", AmbientZone.Underwater, 1.8f, 1.4f, 3.3f, -4.4f, -4.3f,
+            var colorfulKelp = Creature("creature_colorful_kelp", "Renkli Yosun", AmbientZone.Underwater, 1.8f, 1.4f, 3.3f, -4.58f, -4.54f,
                 BuildColorfulKelpPrefab, speed: 0f, jitter: 0f, bobAmp: 0.05f, bobFreq: 0.3f, sway: 14f, swayFreq: 0.55f);
 
             var db = Asset<AmbientCreatureDatabase>(DataRoot + "/Ambient/AmbientCreatureDatabase.asset");
@@ -540,10 +543,10 @@ namespace SurfAndSubmerge.Editor
                 go.name = name;
                 Object.DestroyImmediate(go.GetComponent<Collider>());
                 go.transform.SetParent(parent, false);
-                // The seabed's own wave amplitude while diving is up to ~0.03 (WaterSurface's
-                // _seabedAmplitudeScale), so sitting at 0.02 risked poking through the crests —
-                // clear it with margin instead.
-                go.transform.localPosition = new Vector3(0f, 0.08f, 10f);
+                // Just above the real sand floor that WaterSurface hangs 4.5 under the water
+                // line (see its _floorDepth) — the shimmer belongs on the ground the reef
+                // stands on, not up at the water surface, which during a dive is the ceiling.
+                go.transform.localPosition = new Vector3(0f, -4.42f, 10f);
                 go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // flat, facing up
                 go.transform.localScale = new Vector3(16f, 30f, 1f);
                 go.GetComponent<MeshRenderer>().sharedMaterial = mat;
@@ -1077,15 +1080,17 @@ namespace SurfAndSubmerge.Editor
         /// </summary>
         private static void TuneUnderwaterBalance()
         {
-            // groundOffset compensates for each prefab's own root-pivot-to-lowest-point gap
-            // (measured from its Part() calls, at its own root scale) now that Y comes from a
-            // seabed raycast instead of a hand-picked depth — without it, Coral/ReefCluster
-            // would bury slightly (their "Base"/branch geometry dips a bit below the pivot) and
-            // CoralBrain would float (its Dome never reaches down to the pivot).
-            Retune("creature_coral", minSide: 1.5f, maxSide: 3.5f, weight: 2.5f, groundOffset: 0.27f);
+            // groundOffset is each prefab's measured root-pivot-to-lowest-point gap (from its
+            // Part() calls, at its own root scale). Runtime placement uses the definitions'
+            // depth band, not a raycast — the only collider under the track is the water tile
+            // itself, which during a dive is the view's ceiling — but the measurements are kept
+            // on the assets for a future real seabed. The three corals carry bigger weights and
+            // sit further out (past the outer lane at x=2.5) than the rest: they are the dense
+            // flanking corridor, the inner pieces fill the floor under the lanes.
+            Retune("creature_coral", minSide: 3.5f, maxSide: 5f, weight: 8f, groundOffset: 0.27f);
             Retune("creature_seaweed", minSide: 1.3f, maxSide: 3.2f, weight: 2.5f);
-            Retune("creature_coral_tube", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
-            Retune("creature_coral_brain", minSide: 1.6f, maxSide: 3.6f, weight: 1.6f, groundOffset: -0.38f);
+            Retune("creature_coral_tube", minSide: 3.4f, maxSide: 5.2f, weight: 6f);
+            Retune("creature_coral_brain", minSide: 3.6f, maxSide: 5.4f, weight: 5f, groundOffset: -0.38f);
             Retune("creature_reef_cluster", minSide: 1.8f, maxSide: 3.8f, weight: 3.5f, groundOffset: 0.18f);
             Retune("creature_sea_anemone", minSide: 1.4f, maxSide: 3.4f, weight: 2f);
             Retune("creature_colorful_kelp", minSide: 1.4f, maxSide: 3.3f, weight: 1.8f);
@@ -1249,14 +1254,17 @@ namespace SurfAndSubmerge.Editor
             var root = PrefabUtility.LoadPrefabContents(prefabPath);
             try
             {
+                // 0.08 above WaterSurface's sand floor at -4.5 (its _floorDepth) — same
+                // z-fighting margin as before, but against the real seabed, not the water line.
+                const float floorY = -4.42f;
                 bool changed = false;
                 foreach (Transform layer in root.transform)
                 {
-                    if (Mathf.Approximately(layer.localPosition.y, 0.08f))
+                    if (Mathf.Approximately(layer.localPosition.y, floorY))
                         continue;
 
                     var p = layer.localPosition;
-                    p.y = 0.08f;
+                    p.y = floorY;
                     layer.localPosition = p;
                     changed = true;
                 }

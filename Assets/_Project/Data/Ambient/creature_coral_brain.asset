@@ -16,9 +16,9 @@ MonoBehaviour:
   DisplayName: "Beyin Mercan\u0131"
   Prefab: {fileID: 9087783491930447415, guid: 671dfe91c9ae15d4b95e7521bab3fdaa, type: 3}
   Zones: 4
-  SpawnWeight: 1.6
-  MinSideOffset: 1.6
-  MaxSideOffset: 3.6
-  MinHeight: -4.45
-  MaxHeight: -4.3
+  SpawnWeight: 5
+  MinSideOffset: 3.6
+  MaxSideOffset: 5.4
+  MinHeight: -4.95
+  MaxHeight: -4.91
   GroundOffset: -0.38

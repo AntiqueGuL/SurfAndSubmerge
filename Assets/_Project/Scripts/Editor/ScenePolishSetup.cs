@@ -267,7 +267,9 @@ namespace SurfAndSubmerge.Editor
                 BuildGullPrefab, speed: 5f, jitter: 2f, bobAmp: 0.5f, bobFreq: 0.8f, pitchWithBob: false, sway: 4f, swayFreq: 0.6f);
             var dolphin = Creature("creature_dolphin", "Yunus", AmbientZone.Surface, 0.8f, 6f, 12f, -0.3f, 0.6f,
                 BuildDolphinPrefab, speed: 6f, jitter: 2f, bobAmp: 1.1f, bobFreq: 0.9f, pitchWithBob: true, sway: 2f, swayFreq: 0.3f);
-            var turtle = Creature("creature_turtle", "Kaplumbağa", AmbientZone.Surface | AmbientZone.Underwater, 0.7f, 5f, 10f, -0.3f, 0.1f,
+            // Surface-only: its -0.3..0.1 band hugs the water line, which during a dive is the
+            // camera's ceiling — a "both zones" turtle swims overhead through the reef view.
+            var turtle = Creature("creature_turtle", "Kaplumbağa", AmbientZone.Surface, 0.7f, 5f, 10f, -0.3f, 0.1f,
                 BuildTurtlePrefab, speed: 1.2f, jitter: 0.5f, bobAmp: 0.15f, bobFreq: 0.4f, pitchWithBob: false, sway: 5f, swayFreq: 0.3f);
             var jellyfish = Creature("creature_jellyfish", "Denizanası", AmbientZone.Underwater, 1f, 4f, 9f, -4f, -2f,
                 BuildJellyfishPrefab, speed: 0.3f, jitter: 0.2f, bobAmp: 0.5f, bobFreq: 0.35f, pitchWithBob: false, sway: 8f, swayFreq: 0.5f);
