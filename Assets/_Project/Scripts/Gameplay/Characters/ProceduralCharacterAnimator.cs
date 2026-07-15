@@ -24,6 +24,9 @@ namespace SurfAndSubmerge.Gameplay.Characters
         [SerializeField, Min(0f)] private float _carveSwayDegrees = 6f;
         [SerializeField, Min(0f)] private float _carveSwayFrequency = 0.5f;
 
+        [Tooltip("Extra roll at full turn input (lean into lane changes).")]
+        [SerializeField, Min(0f)] private float _turnLeanDegrees = 14f;
+
         private Vector3 _basePosition;
         private Quaternion _baseRotation;
         private Vector3 _targetEuler;
@@ -32,6 +35,7 @@ namespace SurfAndSubmerge.Gameplay.Characters
         private float _currentHeight;
         private float _bobScale = 1f, _swayScale = 1f;
         private float _spin; // Celebrate keeps turning
+        private float _turn; // -1..1 lean fed from the binder
 
         public CharacterAnimation Current { get; private set; } = CharacterAnimation.Idle;
 
@@ -59,6 +63,10 @@ namespace SurfAndSubmerge.Gameplay.Characters
             Current = animation;
             Apply(animation);
         }
+
+        public void SetLocomotion(float normalizedSpeed, float turn) => _turn = Mathf.Clamp(turn, -1f, 1f);
+
+        public void TriggerJump() { } // Play(Jump) already poses the launch; nothing extra here.
 
         /// <summary>Each state is a lean pose plus how much of the bob/sway life it keeps.</summary>
         private void Apply(CharacterAnimation animation)
@@ -114,8 +122,9 @@ namespace SurfAndSubmerge.Gameplay.Characters
             float bob = Mathf.Sin(time * _bobFrequency * Mathf.PI * 2f) * _bobAmplitude * _bobScale;
             float sway = Mathf.Sin(time * _carveSwayFrequency * Mathf.PI * 2f) * _carveSwayDegrees * _swayScale;
 
+            // Turn lean rolls opposite the lateral motion (bank into the carve).
             transform.localRotation = _baseRotation *
-                Quaternion.Euler(_currentEuler.x, _spin, _currentEuler.z + sway);
+                Quaternion.Euler(_currentEuler.x, _spin, _currentEuler.z + sway - _turn * _turnLeanDegrees);
             transform.localPosition = _basePosition + new Vector3(0f, _currentHeight + bob, 0f);
         }
     }

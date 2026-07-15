@@ -18,19 +18,35 @@ namespace SurfAndSubmerge.Gameplay.Characters
         [Tooltip("Where to parent the spawned character. Defaults to this transform.")]
         [SerializeField] private Transform _mountPoint;
 
-        private void Start()
+        [Tooltip("Placeholder visual (the capsule) hidden once a real character spawns; it stays " +
+                 "visible as the fallback whenever no character prefab is available.")]
+        [SerializeField] private GameObject _placeholder;
+
+        // Coroutine Start: CharacterService loads the persisted selection in ITS Start, and
+        // Unity gives no ordering between the two — spawning one frame later guarantees the
+        // save is in before we read SelectedId. The placeholder is hidden BEFORE that first
+        // frame renders (a one-frame invisible surfer beats a yellow capsule flash) and only
+        // comes back if no real character can spawn.
+        private System.Collections.IEnumerator Start()
         {
+            if (_placeholder != null)
+                _placeholder.SetActive(false);
+
+            yield return null;
+
             if (_database == null)
             {
                 Debug.LogError("[CharacterSpawner] CharacterDatabase is not assigned.", this);
-                return;
+                RestorePlaceholder();
+                yield break;
             }
 
             var def = _database.GetById(ResolveSelectedId());
             if (def == null || def.Prefab == null)
             {
                 Debug.LogWarning("[CharacterSpawner] Selected character has no prefab to spawn.", this);
-                return;
+                RestorePlaceholder();
+                yield break;
             }
 
             Transform parent = _mountPoint != null ? _mountPoint : transform;
@@ -42,7 +58,7 @@ namespace SurfAndSubmerge.Gameplay.Characters
             if (animator == null)
             {
                 Debug.LogWarning($"[CharacterSpawner] '{def.Id}' prefab has no ICharacterAnimator.", this);
-                return;
+                yield break;
             }
 
             var binder = GetComponent<PlayerAnimationBinder>();
@@ -50,6 +66,15 @@ namespace SurfAndSubmerge.Gameplay.Characters
                 binder = gameObject.AddComponent<PlayerAnimationBinder>();
 
             binder.Initialize(_controller != null ? _controller : GetComponent<RunnerPlayerController>(), animator);
+        }
+
+        // The capsule's own ProceduralCharacterAnimator only self-wires in its Start, so
+        // re-activating it here still animates it — an inactive-from-frame-one placeholder
+        // never ran Start and binds now instead.
+        private void RestorePlaceholder()
+        {
+            if (_placeholder != null)
+                _placeholder.SetActive(true);
         }
 
         private string ResolveSelectedId()

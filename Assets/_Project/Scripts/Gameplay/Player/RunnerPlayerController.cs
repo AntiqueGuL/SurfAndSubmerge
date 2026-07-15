@@ -37,6 +37,14 @@ namespace SurfAndSubmerge.Gameplay.Player
         public float ForwardSpeed => _forwardSpeed;
         public float VerticalVelocity => _verticalVelocity;
 
+        /// <summary>Sideways velocity in m/s (positive = moving right); the lane-easing SmoothDamp state.</summary>
+        public float LateralVelocity => _lateralVelocity;
+
+        /// <summary>Effective forward speed (multiplier included) normalized 0..1 against MaxSpeed.</summary>
+        public float NormalizedSpeed => _config != null && _config.MaxSpeed > 0f
+            ? Mathf.Clamp01(_forwardSpeed * SpeedMultiplier / _config.MaxSpeed)
+            : 0f;
+
         /// <summary>Multiplies final forward speed (e.g. an equipped board's Speed perk). 1 = default.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
         public bool IsGrounded => _controller.isGrounded;
