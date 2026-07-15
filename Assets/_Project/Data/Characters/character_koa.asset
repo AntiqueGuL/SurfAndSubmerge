@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: koa
   DisplayName: Koa
   Description: Big-wave veteran, bigger grin.
-  Prefab: {fileID: 0}
+  Prefab: {fileID: 6054826008050042479, guid: 0a3d3ea14a0f6fa44aef24087040e27a, type: 3}
   Icon: {fileID: 0}
   IsStarter: 0
   Method: 3

@@ -21,6 +21,13 @@ namespace SurfAndSubmerge.Tests.PlayMode
         [UnityTest]
         public IEnumerator Rolling_The_Clock_Back_After_A_Spin_Does_Not_Reopen_It()
         {
+            // Isolation: fixtures that ran earlier in this session may have loaded scenes whose
+            // persistent SaveManager (and a live menu wheel observing the REAL clock) persisted
+            // wheel state — to this test's 2026-01-01 fake clock that reads as a rollback and
+            // blocks the "fresh" first spin. Wipe the key so this service truly starts fresh.
+            if (ServiceLocator.TryGet<ISaveManager>(out var save))
+                save.Delete("daily_wheel");
+
             var wheelDef = ScriptableObject.CreateInstance<WheelDefinition>();
             SetPrivateField(wheelDef, "_segments", new[]
             {

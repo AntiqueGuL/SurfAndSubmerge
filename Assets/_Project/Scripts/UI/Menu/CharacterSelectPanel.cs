@@ -2,6 +2,7 @@ using UnityEngine;
 using SurfAndSubmerge.Core.Enums;
 using SurfAndSubmerge.Core.Services;
 using SurfAndSubmerge.Data.Characters;
+using SurfAndSubmerge.Systems.Characters;
 
 namespace SurfAndSubmerge.UI.Menu
 {
@@ -20,9 +21,23 @@ namespace SurfAndSubmerge.UI.Menu
         protected override (string, string, string, bool, UnlockMethod, int) Entry(int index)
         {
             var def = _database.Characters[index];
-            return def == null
-                ? (null, null, null, false, UnlockMethod.Coins, 0)
-                : (def.Id, def.DisplayName, def.Description, def.IsStarter, def.Method, def.UnlockCost);
+            if (def == null)
+                return (null, null, null, false, UnlockMethod.Coins, 0);
+
+            // The two custom-surfer definitions back the first-run creation flow: only the
+            // body the player actually created shows up (as their own name), the other one
+            // stays hidden instead of appearing as a purchasable stranger.
+            if (PlayerProfile.IsCustomId(def.Id))
+            {
+                if (!IsUnlocked(def.Id) || !PlayerProfile.TryLoad(out var profile))
+                    return (null, null, null, false, UnlockMethod.Coins, 0);
+
+                string gender = profile.IsFemale ? "FEMALE" : "MALE";
+                return (def.Id, profile.Username, $"Your custom surfer ({gender})",
+                    false, def.Method, def.UnlockCost);
+            }
+
+            return (def.Id, def.DisplayName, def.Description, def.IsStarter, def.Method, def.UnlockCost);
         }
 
         protected override string SelectedId => _characters?.SelectedId;

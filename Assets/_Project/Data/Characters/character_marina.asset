@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: marina
   DisplayName: Marina
   Description: Free-diver with fins for feet.
-  Prefab: {fileID: 0}
+  Prefab: {fileID: 1222241458229590062, guid: 7eaab08f4f4e22449aa9bd037b5026aa, type: 3}
   Icon: {fileID: 0}
   IsStarter: 0
   Method: 1

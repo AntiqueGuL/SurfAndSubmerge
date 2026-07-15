@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: pearl
   DisplayName: Pearl
   Description: Rumored to sleep in the reef.
-  Prefab: {fileID: 0}
+  Prefab: {fileID: 8390795940638087739, guid: 0a3d6970ccad2fe4db57db6d795259be, type: 3}
   Icon: {fileID: 0}
   IsStarter: 0
   Method: 2

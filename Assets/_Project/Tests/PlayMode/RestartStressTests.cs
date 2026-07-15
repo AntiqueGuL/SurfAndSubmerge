@@ -58,11 +58,15 @@ namespace SurfAndSubmerge.Tests.PlayMode
             for (int i = 0; i < WarmupFrames; i++)
                 yield return null;
 
-            // Obstacles must actually be on the track (the spawner fills ~15 rows ahead with a
-            // 55% obstacle chance per row, so an empty track means spawning is broken).
+            // Track content must actually be spawning. Obstacles alone aren't a safe signal:
+            // the un-piloted player can drift into an entrance whirlpool during warmup, and a
+            // dive's rows roll hazards at only 20% each — ~15 rows can legitimately come up
+            // all-pearls (~4% of dives). Pickups spawn far more densely in both biomes, so
+            // obstacles+pickups together being empty is what actually means "spawner is dead".
             var obstacles = Object.FindObjectsByType<Obstacle>(FindObjectsSortMode.None);
-            Assert.Greater(obstacles.Length, 0,
-                $"Run {run}: no active obstacles in the scene — spawning has stopped.");
+            var pickups = Object.FindObjectsByType<SurfAndSubmerge.Gameplay.Collectibles.SpinAndBob>(FindObjectsSortMode.None);
+            Assert.Greater(obstacles.Length + pickups.Length, 0,
+                $"Run {run}: no active obstacles or pickups in the scene — spawning has stopped.");
 
             // Every live obstacle must belong to the gameplay scene. One parked in the
             // DontDestroyOnLoad scene would survive the next restart as a ghost.

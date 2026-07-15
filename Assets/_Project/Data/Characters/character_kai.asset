@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: kai
   DisplayName: Kai
   Description: Grew up on this beach. Always ready.
-  Prefab: {fileID: 0}
+  Prefab: {fileID: 6912444005357203314, guid: 58f8444961e776c41816064d67985310, type: 3}
   Icon: {fileID: 0}
   IsStarter: 1
   Method: 0

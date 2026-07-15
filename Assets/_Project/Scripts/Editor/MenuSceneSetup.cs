@@ -1020,6 +1020,14 @@ namespace SurfAndSubmerge.Editor
                 p => SetRefs(p, ("_database", achievements)), withHeader: true);
             var settingsPanel = BuildSettingsPanel(safe.transform);
 
+            // First-run onboarding: name + starting-surfer overlay. It builds its own UI at
+            // runtime and self-destructs instantly when a Username is already saved, so this
+            // is just the (empty) host object; last sibling keeps it above the whole menu.
+            var firstRun = new GameObject("FirstRunSetup", typeof(RectTransform));
+            firstRun.transform.SetParent(safe.transform, false);
+            Stretch((RectTransform)firstRun.transform);
+            SetRefs(firstRun.AddComponent<FirstRunSetup>(), ("_database", characters));
+
             // Hub wiring.
             var menu = canvasGo.AddComponent<MainMenuScreen>();
             var so = new SerializedObject(menu);

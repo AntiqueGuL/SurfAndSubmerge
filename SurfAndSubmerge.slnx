@@ -3,8 +3,8 @@
   <Project Path="SurfAndSubmerge.Editor.csproj" />
   <Project Path="SurfAndSubmerge.UI.csproj" />
   <Project Path="SurfAndSubmerge.Data.csproj" />
-  <Project Path="SurfAndSubmerge.Gameplay.csproj" />
   <Project Path="SurfAndSubmerge.Systems.csproj" />
+  <Project Path="SurfAndSubmerge.Gameplay.csproj" />
   <Project Path="SurfAndSubmerge.Managers.csproj" />
   <Project Path="SurfAndSubmerge.Tests.PlayMode.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
